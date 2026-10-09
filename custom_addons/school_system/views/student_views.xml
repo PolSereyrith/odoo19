@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+        <record id="view_school_student_list" model="ir.ui.view">
+        <field name="name">school.student.list</field>
+        <field name="model">school.student</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="student_id"/>
+                <field name="name"/>
+                <field name="date_of_birth"/>
+                <field name="gender"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="class_id"/>
+                <field name="teacher_id"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+
+        <record id="view_school_student_form" model="ir.ui.view">
+        <field name="name">school.student.form</field>
+        <field name="model">school.student</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <sheet>
+
+                    <group string="Student Photo">
+                        <field
+                            name="image_1920"
+                            widget="image"
+                            nolabel="1"
+                            class="oe_avatar"
+                            options="{'preview_image': 'image_1920'}"
+                        />
+                    </group>
+
+                    <group>
+                        <group string="Student Information">
+                            <field name="student_id"/>
+                            <field name="first_name"/>
+                            <field name="last_name"/>
+                            <field name="name"/>
+                            <field name="date_of_birth"/>
+                            <field name="gender"/>
+                            <field name="phone"/>
+                            <field name="email"/>
+                        </group>
+
+                        <group string="School Information">
+                            <field name="class_id"/>
+                            <field name="teacher_id"/>
+                            <field name="status" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+
+                            <page string="Subjects">
+                                <field name="subject_ids">
+                                    <list create="0"
+                                          delete="0"
+                                          editable="bottom">
+                                        <field name="subject_code" readonly="1"/>
+                                        <field name="subject_name" readonly="1"/>
+                                        <field name="term_name" readonly="1"/>
+                                        <field name="schedule_display"
+                                               string="Schedules"
+                                               readonly="1"/>
+                                    </list>
+                                </field>
+                            </page>
+
+                                <page string="Score Record">
+                                    <field name="score_line_ids" nolabel="1">
+                                        <list create="0" delete="0">
+                                            <field name="subject_code" readonly="1"/>
+                                            <field name="subject_name" readonly="1"/>
+                                            <field name="term_name" readonly="1"/>
+                                            <field name="credit" readonly="1"/>
+                                            <field name="score"/>
+                                            <field name="grade" readonly="1"/>
+                                            <field name="remarks"/>
+                                        </list>
+                                    </field>
+                                </page>
+
+                        <page string="Address">
+                            <field name="address"/>
+                        </page>
+
+                        <page string="Notes">
+                            <field name="notes"/>
+                        </page>
+
+                    </notebook>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_school_student" model="ir.actions.act_window">
+        <field name="name">Students</field>
+        <field name="res_model">school.student</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

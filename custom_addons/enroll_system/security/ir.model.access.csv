@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_enroll_term,enroll.term,model_enroll_term,base.group_user,1,1,1,1
+access_enroll_student,enroll.student,model_enroll_student,base.group_user,1,1,1,1
+access_enroll_subject,enroll.subject,model_enroll_subject,base.group_user,1,1,1,1
+access_enroll_schedule,enroll.schedule,model_enroll_schedule,base.group_user,1,1,1,1
+access_enroll_enrollment,enroll.enrollment,model_enroll_enrollment,base.group_user,1,1,1,1
+access_enroll_enrollment_line,enroll.enrollment.line,model_enroll_enrollment_line,base.group_user,1,1,1,1
+access_enroll_study_hold,enroll.study.hold,model_enroll_study_hold,base.group_user,1,1,1,1
+access_enroll_schedule_user,enroll.schedule.user,model_enroll_schedule,base.group_user,1,1,1,1
+access_enroll_schedule_slot_user,enroll.schedule.slot.user,model_enroll_schedule_slot,base.group_user,1,1,1,1

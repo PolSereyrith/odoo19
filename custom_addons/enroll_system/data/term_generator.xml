@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <function
+        model="enroll.term.generator"
+        name="generate_terms"
+    />
+
+</odoo>

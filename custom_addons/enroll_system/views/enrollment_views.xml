@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<odoo>
+
+    <!-- List -->
+    <record id="view_enroll_enrollment_list" model="ir.ui.view">
+        <field name="name">enroll.enrollment.list</field>
+        <field name="model">enroll.enrollment</field>
+        <field name="arch" type="xml">
+
+            <list>
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="term_id"/>
+                <field name="enrollment_date"/>
+                <field name="shift"/>
+                <field name="class_id"/>
+                <field name="teacher_id" readonly="1"/>
+                <field name="status"/>
+            </list>
+
+        </field>
+    </record>
+
+    <!-- Form -->
+    <record id="view_enroll_enrollment_form" model="ir.ui.view">
+        <field name="name">enroll.enrollment.form</field>
+        <field name="model">enroll.enrollment</field>
+        <field name="arch" type="xml">
+
+            <form>
+
+                <header>
+
+                    <button
+                        name="action_submit"
+                        string="Submit"
+                        type="object"
+                        class="btn-primary"
+                        invisible="status != 'draft'"
+                    />
+
+                    <button
+                        name="action_approve"
+                        string="Approve"
+                        type="object"
+                        class="btn-primary"
+                        invisible="status != 'submitted'"
+                    />
+
+                    <button
+                        name="action_enroll"
+                        string="Enroll"
+                        type="object"
+                        class="btn-primary"
+                        invisible="status != 'approved'"
+                    />
+
+                    <button
+                        name="action_reject"
+                        string="Reject"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="status not in ('submitted', 'approved')"
+                    />
+
+                    <button
+                        name="action_reset_to_draft"
+                        string="Reset to Draft"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="status != 'rejected'"
+                    />
+
+                    <field
+                        name="status"
+                        widget="statusbar"
+                        statusbar_visible="draft,submitted,approved,enrolled,completed"
+                    />
+
+                </header>
+
+
+                <sheet>
+
+                    <div class="oe_title">
+
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+
+                    </div>
+
+                    <group>
+
+                        <group string="Enrollment Information">
+
+                            <field name="student_id"/>
+                            <field name="term_id" readonly="1"/>
+                            <field name="term_year_level" readonly="1"/>
+                            <field name="term_semester" readonly="1"/>
+                            <field name="enrollment_date" readonly="1"/>
+
+                        </group>
+
+                            <group string="School Information">
+                                <field name="shift"/>
+                                <field name="class_id"/>
+                                <field name="teacher_id" readonly="1" force_save="1"/>
+                            </group>
+
+                    </group>
+
+                    <notebook>
+
+                            <page string="Subjects &amp; Schedules">
+                                <field name="line_ids"
+                                       readonly="status not in ('draft', 'submitted')">
+
+                                    <list editable="bottom">
+
+                                        <field name="subject_id"
+                                               domain="[('year_level', '=', parent.term_year_level),
+                                                        ('active', '=', True)]"/>
+
+                                        <field name="schedule_display"
+                                               string="Schedules"
+                                               readonly="1"/>
+
+                                    </list>
+
+                                </field>
+                            </page>
+
+                        <page string="Notes">
+
+                            <field name="notes"/>
+
+                        </page>
+
+                    </notebook>
+
+                </sheet>
+
+            </form>
+
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_enroll_enrollment" model="ir.actions.act_window">
+
+        <field name="name">Enrollments</field>
+
+        <field name="res_model">enroll.enrollment</field>
+
+        <field name="view_mode">list,form</field>
+
+    </record>
+
+    <!-- Menu -->
+    <menuitem
+        id="menu_enrollment_root"
+        name="Enrollment"
+        sequence="10"
+    />
+
+    <menuitem
+        id="menu_enrollment_enrollments"
+        name="Enrollment"
+        parent="menu_enrollment_root"
+        action="action_enroll_enrollment"
+        sequence="1"
+    />
+
+</odoo>

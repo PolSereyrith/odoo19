@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Study Hold List -->
+    <record id="view_enroll_study_hold_list" model="ir.ui.view">
+        <field name="name">enroll.study.hold.list</field>
+        <field name="model">enroll.study.hold</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="duration"/>
+                <field name="reason"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Study Hold Form -->
+    <record id="view_enroll_study_hold_form" model="ir.ui.view">
+        <field name="name">enroll.study.hold.form</field>
+        <field name="model">enroll.study.hold</field>
+        <field name="arch" type="xml">
+
+            <form>
+
+                <header>
+
+                    <button
+                        name="action_approve"
+                        string="Approve"
+                        type="object"
+                        class="btn-primary"
+                        invisible="status != 'draft'"
+                    />
+
+                    <button
+                        name="action_activate"
+                        string="Activate Hold"
+                        type="object"
+                        class="btn-primary"
+                        invisible="status != 'approved'"
+                    />
+
+                    <button
+                        name="action_complete"
+                        string="Return Student"
+                        type="object"
+                        class="btn-primary"
+                        invisible="status != 'active'"
+                    />
+
+                    <button
+                        name="action_cancel"
+                        string="Cancel"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="status not in ('draft', 'approved')"
+                    />
+
+                    <button
+                        name="action_reset_to_draft"
+                        string="Reset to Draft"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="status != 'cancelled'"
+                    />
+
+                    <field
+                        name="status"
+                        widget="statusbar"
+                        statusbar_visible="draft,approved,active,completed"
+                    />
+
+                </header>
+
+                <sheet>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+
+                        <group string="Study Hold Information">
+                            <field name="student_id"/>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="duration" readonly="1"/>
+                            <field name="reason"/>
+                        </group>
+
+                        <group string="Approval">
+                            <field name="approved_date" readonly="1"/>
+                            <field name="actual_return_date" readonly="1"/>
+                        </group>
+
+                    </group>
+
+                    <notebook>
+
+                        <page string="Details">
+                            <field name="description"/>
+                        </page>
+
+                        <page string="Notes">
+                            <field name="notes"/>
+                        </page>
+
+                    </notebook>
+
+                </sheet>
+
+            </form>
+
+        </field>
+    </record>
+
+    <!-- Study Hold Action -->
+    <record id="action_enroll_study_hold" model="ir.actions.act_window">
+        <field name="name">Suspension</field>
+        <field name="res_model">enroll.study.hold</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_enrollment_study_holds"
+        name="Suspension"
+        parent="menu_enrollment_root"
+        action="action_enroll_study_hold"
+        sequence="50"
+    />
+
+</odoo>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<odoo>
+
+    <record id="seq_enroll_study_hold" model="ir.sequence">
+        <field name="name">Study Hold</field>
+        <field name="code">enroll.study.hold</field>
+        <field name="prefix">HOLD-</field>
+        <field name="padding">5</field>
+        <field name="number_increment">1</field>
+    </record>
+
+</odoo>

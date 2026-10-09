@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="seq_school_teacher" model="ir.sequence">
+        <field name="name">Teacher Employee ID</field>
+        <field name="code">school.teacher</field>
+        <field name="prefix">EMP</field>
+        <field name="padding">4</field>
+        <field name="number_increment">1</field>
+    </record>
+
+</odoo>

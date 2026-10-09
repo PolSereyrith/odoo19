@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<odoo>
+
+    <record id="view_enrollment_term_list" model="ir.ui.view">
+        <field name="name">enroll.term.list</field>
+        <field name="model">enroll.term</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="year_level"/>
+                <field name="semester"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_enrollment_term_form" model="ir.ui.view">
+        <field name="name">enroll.term.form</field>
+        <field name="model">enroll.term</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="year_level"/>
+                            <field name="semester"/>
+                        </group>
+
+                        <group>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Description">
+                            <field name="description"/>
+                        </page>
+                    </notebook>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_enrollment_term" model="ir.actions.act_window">
+        <field name="name">Academic Terms</field>
+        <field name="res_model">enroll.term</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem
+    id="menu_enrollment_root"
+    name="Enrollment"
+    sequence="10"/>
+
+    <!-- No Menu
+    <menuitem
+        id="menu_enrollment_terms"
+        name="Academic Terms"
+        parent="menu_enrollment_root"
+        action="action_enrollment_term"
+        sequence="20"/>
+        -->
+
+</odoo>

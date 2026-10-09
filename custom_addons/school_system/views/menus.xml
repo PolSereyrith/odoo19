@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem
+        id="menu_school_root"
+        name="School"
+        sequence="10"
+    />
+
+    <menuitem
+        id="menu_school_students"
+        name="Students"
+        parent="menu_school_root"
+        action="action_school_student"
+        sequence="10"
+    />
+
+    <menuitem
+        id="menu_school_teachers"
+        name="Teachers"
+        parent="menu_school_root"
+        action="action_school_teacher"
+        sequence="20"
+    />
+
+    <menuitem
+        id="menu_school_classrooms"
+        name="Classrooms"
+        parent="menu_school_root"
+        action="action_school_classroom"
+        sequence="30"
+    />
+
+</odoo>

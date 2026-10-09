@@ -1,0 +1,11 @@
+/* Student form photo */
+.o_form_view .oe_avatar {
+    width: 165px !important;
+    height: 165px !important;
+}
+
+.o_form_view .oe_avatar img {
+    width: 165px !important;
+    height: 165px !important;
+    object-fit: cover;
+}
