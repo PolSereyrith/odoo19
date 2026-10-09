@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem
+        id="menu_enrollment_root"
+        name="Enrollment"
+        sequence="10"
+    />
+
+    <menuitem
+        id="menu_enrollment_enrollments"
+        name="Enrollment"
+        parent="menu_enrollment_root"
+        action="action_enroll_enrollment"
+        sequence="10"
+    />
+
+    <menuitem
+        id="menu_enrollment_subjects"
+        name="Subjects"
+        parent="menu_enrollment_root"
+        action="action_enroll_subject"
+        sequence="20"/>
+
+        <!-- No Menu
+    <menuitem
+        id="menu_enrollment_terms"
+        name="Academic Terms"
+        parent="menu_enrollment_root"
+        action="action_enrollment_term"
+        sequence="20"/>
+        -->
+
+    <menuitem
+        id="menu_enrollment_schedules"
+        name="Schedules"
+        parent="menu_enrollment_root"
+        action="action_enroll_schedule"
+        sequence="30"
+    />
+
+    <menuitem
+        id="menu_enrollment_study_holds"
+        name="Suspension"
+        parent="menu_enrollment_root"
+        action="action_enroll_study_hold"
+        sequence="40"
+    />
+
+
+
+
+
+
+
+
+    </odoo>

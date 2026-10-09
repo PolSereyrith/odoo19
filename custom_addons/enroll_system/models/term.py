@@ -1,7 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-
 class EnrollmentTerm(models.Model):
     _name = 'enroll.term'
     _description = 'Academic Term'

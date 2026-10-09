@@ -1,6 +1,5 @@
 from odoo import api, models
 
-
 class EnrollmentScheduleGenerator(models.AbstractModel):
     _name = 'enroll.schedule.generator'
     _description = 'Study Schedule Generator'

@@ -1,7 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-
 class EnrollmentStudyHold(models.Model):
     _name = 'enroll.study.hold'
     _description = 'Student Study Hold'

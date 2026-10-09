@@ -54,11 +54,4 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <menuitem
-        id="menu_enrollment_subjects"
-        name="Subjects"
-        parent="menu_enrollment_root"
-        action="action_enroll_subject"
-        sequence="20"/>
-
 </odoo>

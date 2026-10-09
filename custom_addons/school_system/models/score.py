@@ -1,7 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-
 class SchoolStudentScore(models.Model):
     _name = 'school.student.score'
     _description = 'Student Scores'
@@ -32,7 +31,6 @@ class SchoolStudentScore(models.Model):
         'UNIQUE(student_id)',
         'A student can only have one score record.',
     )
-
 
 class SchoolStudentScoreLine(models.Model):
     _name = 'school.student.score.line'
@@ -77,6 +75,11 @@ class SchoolStudentScoreLine(models.Model):
         readonly=True,
     )
 
+    is_graded = fields.Boolean(
+        string='Finalized',
+        default=False,
+    )
+
     score = fields.Float(
         string='Score',
         digits=(16, 2),
@@ -107,9 +110,7 @@ class SchoolStudentScoreLine(models.Model):
     @api.depends('score')
     def _compute_grade(self):
         for record in self:
-            if record.score == 0:
-                record.grade = 'F'
-            elif record.score >= 90:
+            if record.score >= 90:
                 record.grade = 'A'
             elif record.score >= 80:
                 record.grade = 'B'

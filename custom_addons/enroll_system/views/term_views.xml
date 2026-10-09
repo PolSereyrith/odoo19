@@ -56,18 +56,4 @@
         <field name="view_mode">list</field>
     </record>
 
-    <menuitem
-    id="menu_enrollment_root"
-    name="Enrollment"
-    sequence="10"/>
-
-    <!-- No Menu
-    <menuitem
-        id="menu_enrollment_terms"
-        name="Academic Terms"
-        parent="menu_enrollment_root"
-        action="action_enrollment_term"
-        sequence="20"/>
-        -->
-
 </odoo>

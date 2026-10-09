@@ -1,7 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
-
 class SchoolStudent(models.Model):
     _name = 'school.student'
     _description = 'School Student'
@@ -137,6 +136,12 @@ class SchoolStudent(models.Model):
         compute='_compute_score_line_ids',
         string='Scores',
     )
+
+    def action_print_transcript(self):
+        self.ensure_one()
+        return self.env.ref(
+            'school_system.action_report_student_transcript'
+        ).report_action(self)
 
     @api.depends('score_ids', 'score_ids.subject_score_ids')
     def _compute_score_line_ids(self):

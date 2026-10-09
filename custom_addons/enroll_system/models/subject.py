@@ -1,6 +1,5 @@
 from odoo import fields, models
 
-
 class EnrollmentSubject(models.Model):
     _name = 'enroll.subject'
     _description = 'Subject'

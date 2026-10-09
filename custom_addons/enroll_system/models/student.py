@@ -1,6 +1,5 @@
 from odoo import api, fields, models
 
-
 class EnrollmentStudent(models.Model):
     _name = 'enroll.student'
     _description = 'Registered Student'

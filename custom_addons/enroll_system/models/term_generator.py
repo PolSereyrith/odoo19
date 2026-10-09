@@ -1,7 +1,5 @@
 from datetime import date
-
 from odoo import api, models
-
 
 class EnrollmentTermGenerator(models.AbstractModel):
     _name = 'enroll.term.generator'

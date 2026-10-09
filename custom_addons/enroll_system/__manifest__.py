@@ -29,6 +29,7 @@
         'views/schedule_views.xml',
         'views/enrollment_views.xml',
         'views/study_hold_views.xml',
+        'views/menus.xml',
     ],
 
     'assets': {

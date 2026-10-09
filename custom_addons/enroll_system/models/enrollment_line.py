@@ -1,7 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-
 class EnrollmentSubjectLine(models.Model):
     _name = 'enroll.enrollment.line'
     _description = 'Enrollment Subject Line'

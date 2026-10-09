@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- Student List -->
     <record id="view_enroll_student_list" model="ir.ui.view">
         <field name="name">enroll.student.list</field>
         <field name="model">enroll.student</field>
@@ -20,7 +19,6 @@
         </field>
     </record>
 
-    <!-- Student Form -->
     <record id="view_enroll_student_form" model="ir.ui.view">
         <field name="name">enroll.student.form</field>
         <field name="model">enroll.student</field>
@@ -29,7 +27,6 @@
                 <sheet>
 
                     <group>
-                        <!-- Student Information -->
                         <group string="Student Information">
                             <field name="student_id" readonly="1"/>
                             <field name="school_student_id" readonly="1"/>
@@ -41,7 +38,6 @@
                             <field name="email"/>
                         </group>
 
-                        <!-- Student Photo -->
                         <group string="Student Photo">
                             <field name="image_1920"
                                    widget="image"
@@ -53,12 +49,10 @@
 
                     <notebook>
 
-                        <!-- Address -->
                         <page string="Address">
                             <field name="address"/>
                         </page>
 
-                        <!-- Notes -->
                         <page string="Notes">
                             <field name="notes"/>
                         </page>
@@ -70,7 +64,6 @@
         </field>
     </record>
 
-    <!-- Student Action -->
     <record id="action_enroll_student" model="ir.actions.act_window">
         <field name="name">Students</field>
         <field name="res_model">enroll.student</field>

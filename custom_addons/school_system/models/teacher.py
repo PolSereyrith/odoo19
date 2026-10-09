@@ -1,6 +1,5 @@
 from odoo import api, fields, models
 
-
 class SchoolTeacher(models.Model):
     _name = 'school.teacher'
     _description = 'School Teacher'

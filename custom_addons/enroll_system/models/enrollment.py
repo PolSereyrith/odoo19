@@ -1,7 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-
 class EnrollmentEnrollment(models.Model):
     _name = 'enroll.enrollment'
     _description = 'Student Enrollment'
@@ -104,10 +103,6 @@ class EnrollmentEnrollment(models.Model):
         string='Notes',
     )
 
-    # ---------------------------------------------------------
-    # ONCHANGE
-    # ---------------------------------------------------------
-
     @api.onchange('class_id')
     def _onchange_class_id(self):
         if self.class_id:
@@ -140,20 +135,12 @@ class EnrollmentEnrollment(models.Model):
         else:
             self.line_ids = [(5, 0, 0)]
 
-    # ---------------------------------------------------------
-    # COMPUTE
-    # ---------------------------------------------------------
-
     @api.depends('line_ids.credit')
     def _compute_total_credits(self):
         for record in self:
             record.total_credits = sum(
                 record.line_ids.mapped('credit')
             )
-
-    # ---------------------------------------------------------
-    # CONSTRAINTS
-    # ---------------------------------------------------------
 
     @api.constrains('student_id', 'term_id')
     def _check_duplicate_term(self):
@@ -188,10 +175,6 @@ class EnrollmentEnrollment(models.Model):
                     'A student who is on study hold cannot '
                     'have a new enrollment.'
                 )
-
-    # ---------------------------------------------------------
-    # CREATE
-    # ---------------------------------------------------------
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -240,14 +223,7 @@ class EnrollmentEnrollment(models.Model):
 
         return super().create(vals_list)
 
-    # ---------------------------------------------------------
-    # WRITE
-    # ---------------------------------------------------------
-
     def write(self, vals):
-        # ---------------------------------------------------------
-        # Keep Teacher synchronized with Class
-        # ---------------------------------------------------------
 
         if 'class_id' in vals:
             if vals['class_id']:
@@ -266,25 +242,12 @@ class EnrollmentEnrollment(models.Model):
             else:
                 vals['teacher_id'] = False
 
-        # ---------------------------------------------------------
-        # Save enrollment
-        # ---------------------------------------------------------
-
         result = super().write(vals)
-
-        # ---------------------------------------------------------
-        # Shift changed
-        # Regenerate subjects + schedules
-        # ---------------------------------------------------------
 
         if 'shift' in vals:
             for enrollment in self:
                 if enrollment.term_id and enrollment.shift:
                     enrollment._prepare_subject_lines()
-
-        # ---------------------------------------------------------
-        # Synchronize Class + Teacher + Subjects to School
-        # ---------------------------------------------------------
 
         if (
                 'class_id' in vals
@@ -453,10 +416,6 @@ class EnrollmentEnrollment(models.Model):
                 current_year + 1
             )
 
-    # ---------------------------------------------------------
-    # SUBJECT SYNC
-    # ---------------------------------------------------------
-
     def _sync_subjects_to_school(self):
         SchoolStudentSubject = self.env['school.student.subject']
         SchoolStudentScore = self.env['school.student.score']
@@ -472,9 +431,6 @@ class EnrollmentEnrollment(models.Model):
                     'The school student record does not exist.'
                 )
 
-            # ---------------------------------------------------------
-            # ONE score record per student
-            # ---------------------------------------------------------
             score_record = SchoolStudentScore.search(
                 [
                     ('student_id', '=', school_student.id),
@@ -487,9 +443,6 @@ class EnrollmentEnrollment(models.Model):
                     'student_id': school_student.id,
                 })
 
-            # ---------------------------------------------------------
-            # Sync every enrolled subject
-            # ---------------------------------------------------------
             for line in enrollment.line_ids:
 
                 if not line.subject_id:
@@ -501,9 +454,6 @@ class EnrollmentEnrollment(models.Model):
                     ).mapped('name')
                 )
 
-                # -----------------------------------------------------
-                # Find existing school subject for this student + term
-                # -----------------------------------------------------
                 school_subject = SchoolStudentSubject.search(
                     [
                         ('student_id', '=', school_student.id),
@@ -530,9 +480,6 @@ class EnrollmentEnrollment(models.Model):
                         subject_values
                     )
 
-                # -----------------------------------------------------
-                # Create ONE score line for this subject
-                # -----------------------------------------------------
                 existing_score_line = SchoolStudentScoreLine.search(
                     [
                         ('score_id', '=', score_record.id),
@@ -546,10 +493,6 @@ class EnrollmentEnrollment(models.Model):
                         'score_id': score_record.id,
                         'subject_id': school_subject.id,
                     })
-
-    # ---------------------------------------------------------
-    # TERM SELECTION
-    # ---------------------------------------------------------
 
     @api.model
     def _get_next_term_for_student(self, student):
@@ -607,10 +550,6 @@ class EnrollmentEnrollment(models.Model):
             return next_term
 
         return False
-
-    # ---------------------------------------------------------
-    # AUTOMATIC SUBJECT + SCHEDULE ASSIGNMENT
-    # ---------------------------------------------------------
 
     def _prepare_subject_lines(self):
         self.ensure_one()

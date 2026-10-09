@@ -13,6 +13,7 @@
     'license': 'LGPL-3',
     'depends': [
         'base',
+        'web',
     ],
     'data': [
         'security/ir.model.access.csv',
@@ -22,7 +23,16 @@
         'views/menus.xml',
         'views/score_views.xml',
         'data/teacher_sequence.xml',
+        'report/student_transcript_templates.xml',
+        'views/school_dashboard.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'school_system/static/src/dashboard/school_dashboard.js',
+            'school_system/static/src/dashboard/school_dashboard.xml',
+            'school_system/static/src/dashboard/school_dashboard.scss',
+        ],
+    },
     'installable': True,
     'application': True,
 }

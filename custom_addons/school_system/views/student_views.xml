@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
         <record id="view_school_student_list" model="ir.ui.view">
         <field name="name">school.student.list</field>
         <field name="model">school.student</field>
@@ -24,6 +23,14 @@
         <field name="model">school.student</field>
         <field name="arch" type="xml">
             <form create="0">
+                <header>
+                    <button
+                        name="action_print_transcript"
+                        type="object"
+                        string="Print Transcript"
+                        class="btn-primary"
+                    />
+                </header>
                 <sheet>
 
                     <group string="Student Photo">

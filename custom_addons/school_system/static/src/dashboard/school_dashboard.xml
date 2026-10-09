@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="school_system.SchoolDashboard">
+        <div class="o_school_dashboard p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                <div>
+                    <h1>School Dashboard</h1>
+                    <p class="text-muted mb-0">
+                        Overview of school records
+                    </p>
+                </div>
+                <button class="btn btn-primary"
+                        t-on-click="loadDashboard"
+                        t-att-disabled="state.loading">
+                    <i class="fa fa-refresh me-1"/> Refresh
+                </button>
+            </div>
+
+            <t t-if="state.loading">
+                <div class="text-center p-5">
+                    <i class="fa fa-spinner fa-spin fa-2x"/>
+                    <p class="mt-2">Loading dashboard...</p>
+                </div>
+            </t>
+
+            <t t-elif="state.error">
+                <div class="alert alert-danger" role="alert">
+                    <strong>Dashboard error:</strong>
+                    <t t-esc="state.error"/>
+                    <button class="btn btn-outline-danger btn-sm ms-2"
+                            t-on-click="loadDashboard">
+                        Retry
+                    </button>
+                </div>
+            </t>
+
+            <t t-else="">
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-6 col-xl">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted">Total Students</div>
+                                <div class="fs-2 fw-bold"
+                                     t-esc="state.stats.students"/>
+                                <button class="btn btn-link p-0"
+                                        t-on-click="openStudents">
+                                    View students →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted">Active Students</div>
+                                <div class="fs-2 fw-bold text-success"
+                                     t-esc="state.stats.active"/>
+                                <button class="btn btn-link p-0"
+                                        t-on-click="openActiveStudents">
+                                    View active →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted">Students on Hold</div>
+                                <div class="fs-2 fw-bold text-warning"
+                                     t-esc="state.stats.onHold"/>
+                                <button class="btn btn-link p-0"
+                                        t-on-click="openStudentsOnHold">
+                                    View on hold →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted">Teachers</div>
+                                <div class="fs-2 fw-bold"
+                                     t-esc="state.stats.teachers"/>
+                                <button class="btn btn-link p-0"
+                                        t-on-click="openTeachers">
+                                    View teachers →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted">Classrooms</div>
+                                <div class="fs-2 fw-bold"
+                                     t-esc="state.stats.classrooms"/>
+                                <button class="btn btn-link p-0"
+                                        t-on-click="openClassrooms">
+                                    View classrooms →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h3 class="mb-0">Recent Students</h3>
+                    <button class="btn btn-outline-primary btn-sm"
+                            t-on-click="openScores">
+                        View Scores
+                    </button>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Name</th>
+                                    <th>Class</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-if="!state.recentStudents.length">
+                                    <tr>
+                                        <td colspan="4"
+                                            class="text-center text-muted p-4">
+                                            No students found.
+                                        </td>
+                                    </tr>
+                                </t>
+
+                                <t t-foreach="state.recentStudents"
+                                   t-as="student"
+                                   t-key="student.id">
+                                    <tr>
+                                        <td t-esc="student.student_id || '-'"/>
+                                        <td t-esc="student.name || '-'"/>
+                                        <td t-esc="student.class_id ? student.class_id[1] : '-'"/>
+                                        <td>
+                                            <span class="badge text-bg-light"
+                                                  t-esc="statusLabel(student.status)"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>
+

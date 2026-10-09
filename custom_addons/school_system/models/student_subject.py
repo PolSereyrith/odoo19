@@ -1,6 +1,5 @@
 from odoo import fields, models
 
-
 class SchoolStudentSubject(models.Model):
     _name = 'school.student.subject'
     _description = 'Student Subject'

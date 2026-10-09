@@ -12,7 +12,6 @@
         </field>
     </record>
 
-
     <record id="view_school_student_score_form" model="ir.ui.view">
         <field name="name">school.student.score.form</field>
         <field name="model">school.student.score</field>
@@ -47,6 +46,8 @@
 
                                     <field name="score"/>
 
+                                    <field name="is_graded"/>
+
                                     <field name="grade"
                                            readonly="1"/>
 
@@ -65,20 +66,10 @@
         </field>
     </record>
 
-
     <record id="action_school_student_score" model="ir.actions.act_window">
         <field name="name">Scores</field>
         <field name="res_model">school.student.score</field>
         <field name="view_mode">list,form</field>
     </record>
-
-
-    <menuitem
-        id="menu_school_scores"
-        name="Scores"
-        parent="menu_school_root"
-        action="action_school_student_score"
-        sequence="40"
-    />
 
 </odoo>

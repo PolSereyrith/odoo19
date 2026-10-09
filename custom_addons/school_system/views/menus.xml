@@ -31,4 +31,20 @@
         sequence="30"
     />
 
+        <menuitem
+        id="menu_school_scores"
+        name="Scores"
+        parent="menu_school_root"
+        action="action_school_student_score"
+        sequence="40"
+    />
+
+        <menuitem
+        id="menu_school_dashboard"
+        name="Dashboard"
+        parent="menu_school_root"
+        action="action_school_dashboard"
+        sequence="50"
+    />
+
 </odoo>

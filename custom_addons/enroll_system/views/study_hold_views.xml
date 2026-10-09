@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- Study Hold List -->
     <record id="view_enroll_study_hold_list" model="ir.ui.view">
         <field name="name">enroll.study.hold.list</field>
         <field name="model">enroll.study.hold</field>
@@ -18,7 +17,6 @@
         </field>
     </record>
 
-    <!-- Study Hold Form -->
     <record id="view_enroll_study_hold_form" model="ir.ui.view">
         <field name="name">enroll.study.hold.form</field>
         <field name="model">enroll.study.hold</field>
@@ -120,19 +118,10 @@
         </field>
     </record>
 
-    <!-- Study Hold Action -->
     <record id="action_enroll_study_hold" model="ir.actions.act_window">
         <field name="name">Suspension</field>
         <field name="res_model">enroll.study.hold</field>
         <field name="view_mode">list,form</field>
     </record>
-
-    <menuitem
-        id="menu_enrollment_study_holds"
-        name="Suspension"
-        parent="menu_enrollment_root"
-        action="action_enroll_study_hold"
-        sequence="50"
-    />
 
 </odoo>
