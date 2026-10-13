@@ -2,13 +2,6 @@ from collections import defaultdict
 
 from odoo import api, models
 
-GRADE_POINTS = {
-    'A': 4.0,
-    'B': 3.0,
-    'C': 2.0,
-    'D': 1.0,
-    'F': 0.0,
-}
 
 class StudentTranscriptReport(models.AbstractModel):
     _name = 'report.school_system.report_student_transcript'
@@ -33,28 +26,39 @@ class StudentTranscriptReport(models.AbstractModel):
 
             total_graded_credits = 0.0
             total_earned_credits = 0.0
-            total_quality_points = 0.0
+            all_valid_scores = []
 
             for line in all_lines:
                 term = line.term_name or 'Unspecified Term'
                 credit = line.credit or 0.0
-                grade = line.grade
-                points = GRADE_POINTS.get(grade, 0.0) if grade else False
 
                 if line.is_graded:
                     total_graded_credits += credit
-                    total_quality_points += credit * (points or 0.0)
 
-                    if line.score >= 60:
-                        total_earned_credits += credit
+                    if (
+                        line.score is not False
+                        and line.score is not None
+                    ):
+                        all_valid_scores.append(line.score)
+
+                        if line.score >= 60:
+                            total_earned_credits += credit
 
                 grouped_lines[term].append({
                     'code': line.subject_code or '',
                     'name': line.subject_name or '',
                     'credit': credit,
                     'score': line.score,
-                    'grade': grade,
-                    'points': points,
+                    'grade': line.grade,
+                    'points': (
+                        line.score / 100 * 4
+                        if (
+                            line.is_graded
+                            and line.score is not False
+                            and line.score is not None
+                        )
+                        else False
+                    ),
                     'remarks': line.remarks or '',
                     'is_graded': line.is_graded,
                 })
@@ -71,17 +75,28 @@ class StudentTranscriptReport(models.AbstractModel):
                     line['credit'] for line in graded_lines
                 )
 
-                term_quality_points = sum(
-                    line['credit'] * GRADE_POINTS.get(
-                        line['grade'], 0.0
-                    )
-                    for line in graded_lines
-                )
-
                 term_earned_credits = sum(
                     line['credit']
                     for line in graded_lines
-                    if line['score'] >= 60
+                    if (
+                        line['score'] is not False
+                        and line['score'] is not None
+                        and line['score'] >= 60
+                    )
+                )
+
+                term_valid_scores = [
+                    line['score']
+                    for line in graded_lines
+                    if (
+                        line['score'] is not False
+                        and line['score'] is not None
+                    )
+                ]
+
+                term_average_score = (
+                    sum(term_valid_scores) / len(term_valid_scores)
+                    if term_valid_scores else False
                 )
 
                 terms.append({
@@ -89,19 +104,28 @@ class StudentTranscriptReport(models.AbstractModel):
                     'lines': term_lines,
                     'graded_credits': term_credits,
                     'earned_credits': term_earned_credits,
+                    'average_score': term_average_score,
                     'gpa': (
-                        term_quality_points / term_credits
-                        if term_credits else False
+                        term_average_score / 100 * 4
+                        if term_average_score is not False
+                        else False
                     ),
                 })
+
+            overall_average_score = (
+                sum(all_valid_scores) / len(all_valid_scores)
+                if all_valid_scores else False
+            )
 
             transcript_data[student.id] = {
                 'terms': terms,
                 'graded_credits': total_graded_credits,
                 'earned_credits': total_earned_credits,
+                'average_score': overall_average_score,
                 'gpa': (
-                    total_quality_points / total_graded_credits
-                    if total_graded_credits else False
+                    overall_average_score / 100 * 4
+                    if overall_average_score is not False
+                    else False
                 ),
             }
 

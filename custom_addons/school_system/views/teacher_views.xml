@@ -5,9 +5,9 @@
         <field name="name">school.teacher.list</field>
         <field name="model">school.teacher</field>
         <field name="arch" type="xml">
-            <list>
-                <field name="name"/>
+            <list default_order="employee_id asc">
                 <field name="employee_id" readonly="1"/>
+                <field name="name"/>
                 <field name="subject"/>
                 <field name="phone"/>
                 <field name="email"/>

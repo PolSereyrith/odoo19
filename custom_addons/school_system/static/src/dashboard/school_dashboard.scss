@@ -1,26 +1,629 @@
 
 .o_school_dashboard {
+    --school-ink: #202b45;
+    --school-muted: #778198;
+    --school-border: #e8ecf3;
+    --school-primary: #5146e5;
+
+    color: var(--school-ink);
     min-height: 100%;
 
-    .card {
-        border: 0;
-        border-radius: 12px;
+    .o_school_dashboard_header {
+        padding: 0.5rem 0 1rem;
     }
 
-    .card-body {
-        padding: 1.25rem;
+    .o_school_brand_icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 58px;
+        height: 58px;
+        flex: 0 0 58px;
+        border-radius: 18px;
+        color: #fff;
+        background: linear-gradient(135deg, #5146e5, #8178ff);
+        font-size: 25px;
+        box-shadow: 0 8px 20px rgba(81, 70, 229, 0.18);
     }
 
-    .card .fs-2 {
-        margin-top: 0.5rem;
-        margin-bottom: 0.5rem;
+    .o_school_title {
+        color: var(--school-ink);
+        font-size: clamp(1.5rem, 2.4vw, 2rem);
+        font-weight: 750;
+        letter-spacing: -0.7px;
     }
 
-    .table {
-        vertical-align: middle;
+    .o_school_subtitle {
+        color: var(--school-muted);
+        font-size: 0.95rem;
     }
 
-    .table thead th {
+    .o_school_refresh_btn {
+        padding: 0.7rem 1rem;
+        border: 1px solid #dedbff;
+        border-radius: 10px;
+        color: var(--school-primary);
+        background: #f5f4ff;
+        font-weight: 600;
+        transition: background 0.2s ease, transform 0.2s ease;
+
+        &:hover:not(:disabled) {
+            background: #ebe9ff;
+            transform: translateY(-1px);
+        }
+
+        &:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+    }
+
+    .o_school_section_heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+
+        h2 {
+            margin: 0 0 4px;
+            color: var(--school-ink);
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        span {
+            color: var(--school-muted);
+            font-size: 0.85rem;
+        }
+    }
+
+    .o_school_stat_card {
+        --stat-color: #5146e5;
+        --stat-tint: #f0efff;
+
+        position: relative;
+        overflow: hidden;
+        padding: 1.15rem;
+        border: 1px solid var(--school-border);
+        border-top: 3px solid var(--stat-color);
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgba(32, 43, 69, 0.035);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+        &:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 24px rgba(32, 43, 69, 0.08);
+        }
+
+        .o_school_stat_top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 1.1rem;
+        }
+
+        .o_school_stat_icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 43px;
+            height: 43px;
+            flex: 0 0 43px;
+            border-radius: 12px;
+            color: var(--stat-color);
+            background: var(--stat-tint);
+            font-size: 19px;
+        }
+
+        .o_school_stat_caption {
+            color: var(--school-muted);
+            font-size: 0.72rem;
+            text-align: right;
+        }
+
+        .o_school_stat_label {
+            color: #667189;
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+
+        .o_school_stat_value {
+            margin: 0.25rem 0 0.8rem;
+            color: var(--school-ink);
+            font-size: clamp(1.8rem, 2.4vw, 2.35rem);
+            font-weight: 750;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .o_school_stat_link {
+            padding: 0;
+            border: 0;
+            color: var(--stat-color);
+            background: transparent;
+            font-size: 0.8rem;
+            font-weight: 650;
+            text-align: left;
+            cursor: pointer;
+
+            &:hover {
+                text-decoration: underline;
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--stat-color);
+                outline-offset: 3px;
+                border-radius: 3px;
+            }
+        }
+    }
+
+    .o_stat_students {
+        --stat-color: #5146e5;
+        --stat-tint: #f0efff;
+    }
+
+    .o_stat_active {
+        --stat-color: #16865b;
+        --stat-tint: #e8f8ef;
+    }
+
+    .o_stat_hold {
+        --stat-color: #b77912;
+        --stat-tint: #fff4dc;
+    }
+
+    .o_stat_teachers {
+        --stat-color: #1674bb;
+        --stat-tint: #e8f4ff;
+    }
+
+    .o_stat_classrooms {
+        --stat-color: #a04bc0;
+        --stat-tint: #f8ebff;
+    }
+
+    .o_school_secondary_btn {
+        padding: 0.6rem 0.9rem;
+        border: 1px solid var(--school-border);
+        border-radius: 9px;
+        color: #47516a;
+        background: #fff;
+        font-weight: 600;
+
+        &:hover {
+            border-color: #c9c5ff;
+            color: var(--school-primary);
+            background: #f8f7ff;
+        }
+    }
+
+    .o_school_table_card {
+        overflow: hidden;
+        border: 1px solid var(--school-border);
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgba(32, 43, 69, 0.035);
+    }
+
+    .o_school_table {
+        min-width: 590px;
+        color: #4d5870;
+        font-size: 0.9rem;
+
+        thead th {
+            padding: 1rem 1.15rem;
+            border-bottom: 1px solid var(--school-border);
+            color: #778198;
+            background: #f8f9fc;
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 1rem 1.15rem;
+            border-bottom: 1px solid #f0f2f7;
+            vertical-align: middle;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        tbody tr {
+            transition: background 0.15s ease;
+        }
+
+        tbody tr:hover {
+            background: #fafaff;
+        }
+    }
+
+    .o_school_student_id {
+        color: var(--school-primary);
+        font-size: 0.84rem;
+        font-weight: 700;
+    }
+
+    .o_school_student_name {
+        color: var(--school-ink);
+        font-weight: 650;
+    }
+
+    .o_school_status {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.35rem 0.65rem;
+        border-radius: 999px;
+        background: #f0f2f6;
+        color: #5f6b80;
+        font-size: 0.76rem;
+        font-weight: 650;
         white-space: nowrap;
     }
+
+    .o_status_active {
+        color: #16764d;
+        background: #e5f7ed;
+    }
+
+    .o_status_on_hold {
+        color: #94620b;
+        background: #fff2d6;
+    }
+
+    .o_status_graduated {
+        color: #245cb5;
+        background: #e8f1ff;
+    }
+
+    .o_status_withdrawn {
+        color: #a23b43;
+        background: #ffeaec;
+    }
+
+    .o_school_table_footer {
+        padding: 0.9rem 1.15rem;
+        border-top: 1px solid var(--school-border);
+        color: var(--school-muted);
+        background: #fcfcfe;
+        font-size: 0.8rem;
+    }
+
+    .o_school_loading,
+    .o_school_empty_state {
+        padding: 3rem 1rem;
+        color: var(--school-muted);
+        text-align: center;
+
+        > i {
+            color: #9690f5;
+        }
+    }
 }
+
+@media (max-width: 575.98px) {
+    .o_school_dashboard {
+        .o_school_brand_icon {
+            width: 48px;
+            height: 48px;
+            flex-basis: 48px;
+            border-radius: 14px;
+            font-size: 21px;
+        }
+
+        .o_school_refresh_btn {
+            width: 100%;
+        }
+
+        .o_school_stat_card {
+            padding: 1rem;
+        }
+
+        .o_school_section_heading {
+            align-items: flex-start;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_school_dashboard * {
+        transition: none !important;
+    }
+}
+
+
+.o_school_dashboard {
+    .o_school_charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        margin: 24px 0;
+    }
+
+    .o_school_chart_card {
+        min-width: 0;
+        padding: 22px;
+        border: 1px solid var(--border-color, #e5e7eb);
+        border-radius: 16px;
+        background: var(--o-view-background-color, #fff);
+    }
+
+    .o_school_chart_wide {
+        grid-column: 1 / -1;
+    }
+
+    .o_school_chart_header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 24px;
+
+        h3 {
+            margin: 0 0 5px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        p {
+            margin: 0;
+            color: #7c8494;
+            font-size: 12px;
+        }
+    }
+
+    .o_school_chart_icon {
+        display: grid;
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border-radius: 11px;
+        background: #eef2ff;
+        color: #4f46e5;
+        font-size: 21px;
+    }
+
+    .o_school_donut_layout {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        flex-wrap: wrap;
+    }
+
+    .o_school_donut {
+        display: grid;
+        flex: 0 0 168px;
+        width: 168px;
+        height: 168px;
+        place-items: center;
+        border-radius: 50%;
+    }
+
+    .o_school_donut_hole {
+        display: flex;
+        width: 112px;
+        height: 112px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--o-view-background-color, #fff);
+
+        strong {
+            font-size: 28px;
+            line-height: 1.2;
+        }
+
+        span {
+            margin-top: 4px;
+            color: #7c8494;
+            font-size: 12px;
+        }
+    }
+
+    .o_school_chart_legend {
+        display: grid;
+        flex: 1 1 180px;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .o_school_legend_item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        padding: 4px 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+
+        &:hover .o_school_legend_label {
+            text-decoration: underline;
+        }
+
+        strong {
+            margin-left: auto;
+            font-size: 13px;
+        }
+    }
+
+    .o_school_legend_dot {
+        flex: 0 0 10px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+
+    .o_school_legend_label {
+        color: #7c8494;
+        font-size: 13px;
+    }
+
+    .o_school_classroom_chart {
+        display: grid;
+        gap: 15px;
+    }
+
+    .o_school_bar_row {
+        display: grid;
+        grid-template-columns: minmax(75px, 1fr) minmax(50px, 2fr) 28px;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+    }
+
+    .o_school_bar_name {
+        overflow: hidden;
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .o_school_bar_track {
+        display: block;
+        overflow: hidden;
+        height: 10px;
+        border-radius: 99px;
+        background: #eef0f5;
+    }
+
+    .o_school_bar_fill {
+        display: block;
+        height: 100%;
+        min-width: 0;
+        border-radius: inherit;
+        background: #6366f1;
+        transition: width 250ms ease;
+    }
+
+    .o_school_bar_count {
+        font-size: 12px;
+        text-align: right;
+    }
+
+    .o_school_bar_row:hover .o_school_bar_name {
+        color: #4f46e5;
+    }
+
+    .o_school_line_chart {
+        width: 100%;
+
+        svg {
+            display: block;
+            width: 100%;
+            overflow: visible;
+        }
+    }
+
+    .o_school_month_labels {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 2px;
+        margin-top: 10px;
+
+        span {
+            overflow: hidden;
+            color: #7c8494;
+            font-size: 10px;
+            text-align: center;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    .o_school_chart_message,
+    .o_school_chart_empty {
+        padding: 20px 0;
+        color: #7c8494;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    @media (max-width: 900px) {
+        .o_school_charts {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .o_school_chart_wide {
+            grid-column: auto;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .o_school_chart_card {
+            padding: 16px;
+        }
+
+        .o_school_donut_layout {
+            gap: 20px;
+        }
+
+        .o_school_donut {
+            flex-basis: 140px;
+            width: 140px;
+            height: 140px;
+        }
+
+        .o_school_donut_hole {
+            width: 94px;
+            height: 94px;
+        }
+
+        .o_school_month_labels span {
+            font-size: 9px;
+        }
+    }
+}
+
+
+
+/* Odoo 19 school dashboard scrolling fix */
+.o_school_dashboard {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+}
+
+/* Allow the client-action content to shrink */
+.o_action_manager,
+.o_action_manager > .o_action {
+    min-height: 0;
+}
+
+
+.o_school_dashboard {
+    .o_school_score_bar_row {
+        grid-template-columns:
+            minmax(75px, 1fr)
+            minmax(50px, 2fr)
+            38px;
+    }
+
+    .o_school_score_bar_fill {
+        background: #4f46e5;
+    }
+}
+
+
+
