@@ -123,8 +123,6 @@ class SchoolDashboard extends Component {
                 error.message || "Unable to load dashboard data.";
         }
 
-        // Load every chart once. Do not call this block from
-        // inside an individual chart loader.
         const chartTasks = [
             ["status", () => this.loadStatusChart()],
             ["classroom", () => this.loadClassroomChart()],

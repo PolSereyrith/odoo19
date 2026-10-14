@@ -7,7 +7,7 @@
         <field name="model">enroll.enrollment</field>
         <field name="arch" type="xml">
 
-            <list>
+            <list default_order="name asc">
                 <field name="name"/>
                 <field name="student_id"/>
                 <field name="term_id"/>

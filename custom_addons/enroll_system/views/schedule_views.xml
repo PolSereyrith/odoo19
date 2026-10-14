@@ -107,13 +107,9 @@
     </record>
 
     <record id="action_enroll_schedule" model="ir.actions.act_window">
-
         <field name="name">Study Schedules</field>
-
         <field name="res_model">enroll.schedule</field>
-
         <field name="view_mode">list,form</field>
-
     </record>
 
 </odoo>

@@ -73,7 +73,6 @@ class EnrollmentSubjectLine(models.Model):
             slots = line.schedule_slot_id.sorted(
                 key=lambda slot: (slot.day_order, slot.period)
             )
-
             line.schedule_display = '\n'.join(
                 slot.name for slot in slots
             )
@@ -95,7 +94,7 @@ class EnrollmentSubjectLine(models.Model):
 
             if line.schedule_slot_id.subject_id != line.subject_id:
                 raise ValidationError(
-                    'The selected schedule must belong to the selected subject.'
+                    'The selected schedule must belong to the selected subject'
                 )
 
     @api.constrains('subject_id', 'enrollment_id')

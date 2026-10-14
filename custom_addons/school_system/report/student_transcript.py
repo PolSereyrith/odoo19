@@ -12,6 +12,7 @@ class StudentTranscriptReport(models.AbstractModel):
         students = self.env['school.student'].browse(docids)
         transcript_data = {}
 
+
         for student in students:
             all_lines = student.score_ids.mapped(
                 'subject_score_ids'
@@ -89,7 +90,7 @@ class StudentTranscriptReport(models.AbstractModel):
                     line['score']
                     for line in graded_lines
                     if (
-                        line['score'] is not False
+                        line ['score'] is not False
                         and line['score'] is not None
                     )
                 ]

@@ -97,148 +97,148 @@ class EnrollmentSchedule(models.Model):
             )
 
 
-class EnrollmentScheduleSlot(models.Model):
-    _name = 'enroll.schedule.slot'
-    _description = 'Study Schedule Timeslot'
-    _order = 'day_order, period'
+    class EnrollmentScheduleSlot(models.Model):
+        _name = 'enroll.schedule.slot'
+        _description = 'Study Schedule Timeslot'
+        _order = 'day_order, period'
 
-    schedule_id = fields.Many2one(
-        'enroll.schedule',
-        string='Schedule',
-        required=True,
-        ondelete='cascade',
-        readonly=True,
-    )
+        schedule_id = fields.Many2one(
+            'enroll.schedule',
+            string='Schedule',
+            required=True,
+            ondelete='cascade',
+            readonly=True,
+        )
 
-    year_level = fields.Selection(
-        related='schedule_id.year_level',
-        string='Year',
-        store=True,
-        readonly=True,
-    )
+        year_level = fields.Selection(
+            related='schedule_id.year_level',
+            string='Year',
+            store=True,
+            readonly=True,
+        )
 
-    shift = fields.Selection(
-        related='schedule_id.shift',
-        string='Shift',
-        store=True,
-        readonly=True,
-    )
+        shift = fields.Selection(
+            related='schedule_id.shift',
+            string='Shift',
+            store=True,
+            readonly=True,
+        )
 
-    day = fields.Selection(
-        [
-            ('monday', 'Monday'),
-            ('tuesday', 'Tuesday'),
-            ('wednesday', 'Wednesday'),
-            ('thursday', 'Thursday'),
-            ('friday', 'Friday'),
-        ],
-        string='Day',
-        required=True,
-        readonly=True,
-    )
+        day = fields.Selection(
+            [
+                ('monday', 'Monday'),
+                ('tuesday', 'Tuesday'),
+                ('wednesday', 'Wednesday'),
+                ('thursday', 'Thursday'),
+                ('friday', 'Friday'),
+            ],
+            string='Day',
+            required=True,
+            readonly=True,
+        )
 
-    day_order = fields.Integer(
-        string='Day Order',
-        readonly=True,
-    )
+        day_order = fields.Integer(
+            string='Day Order',
+            readonly=True,
+        )
 
-    period = fields.Selection(
-        [
-            ('1', 'Period 1'),
-            ('2', 'Period 2'),
-        ],
-        string='Period',
-        required=True,
-        readonly=True,
-    )
+        period = fields.Selection(
+            [
+                ('1', 'Period 1'),
+                ('2', 'Period 2'),
+            ],
+            string='Period',
+            required=True,
+            readonly=True,
+        )
 
-    start_time = fields.Float(
-        string='Start Time',
-        required=True,
-        readonly=True,
-    )
+        start_time = fields.Float(
+            string='Start Time',
+            required=True,
+            readonly=True,
+        )
 
-    end_time = fields.Float(
-        string='End Time',
-        required=True,
-        readonly=True,
-    )
+        end_time = fields.Float(
+            string='End Time',
+            required=True,
+            readonly=True,
+        )
 
-    subject_id = fields.Many2one(
-        'enroll.subject',
-        string='Subject',
-        ondelete='restrict',
-        domain="[('year_level', '=', year_level), ('active', '=', True)]",
-    )
+        subject_id = fields.Many2one(
+            'enroll.subject',
+            string='Subject',
+            ondelete='restrict',
+            domain="[('year_level', '=', year_level), ('active', '=', True)]",
+        )
 
-    room = fields.Char(
-        string='Room',
-        readonly=True,
-    )
+        room = fields.Char(
+            string='Room',
+            readonly=True,
+        )
 
-    _sql_constraints = [
-        (
-            'unique_schedule_day_period',
-            'unique(schedule_id, day, period)',
-            'A timeslot already exists for this schedule.',
-        ),
-    ]
+        _sql_constraints = [
+            (
+                'unique_schedule_day_period',
+                'unique(schedule_id, day, period)',
+                'A timeslot already exists for this schedule.',
+            ),
+        ]
 
-    @api.constrains('subject_id')
-    def _check_subject_year(self):
-        for slot in self:
-            if not slot.subject_id or not slot.year_level:
-                continue
+        @api.constrains('subject_id')
+        def _check_subject_year(self):
+            for slot in self:
+                if not slot.subject_id or not slot.year_level:
+                    continue
 
-            if slot.subject_id.year_level != slot.year_level:
-                raise ValidationError(
-                    'The selected subject must belong to the same year as the schedule.'
-                )
+                if slot.subject_id.year_level != slot.year_level:
+                    raise ValidationError(
+                        'The selected subject must belong to the same year as the schedule.'
+                    )
 
-    name = fields.Char(
-        string='Schedule',
-        compute='_compute_name',
-        store=True,
-    )
+        name = fields.Char(
+            string='Schedule',
+            compute='_compute_name',
+            store=True,
+        )
 
-    @api.depends(
-        'schedule_id',
-        'day',
-        'period',
-        'start_time',
-        'end_time',
-    )
-    def _compute_name(self):
-        day_names = {
-            'monday': 'Monday',
-            'tuesday': 'Tuesday',
-            'wednesday': 'Wednesday',
-            'thursday': 'Thursday',
-            'friday': 'Friday',
-        }
+        @api.depends(
+            'schedule_id',
+            'day',
+            'period',
+            'start_time',
+            'end_time',
+        )
+        def _compute_name(self):
+            day_names = {
+                'monday': 'Monday',
+                'tuesday': 'Tuesday',
+                'wednesday': 'Wednesday',
+                'thursday': 'Thursday',
+                'friday': 'Friday',
+            }
 
-        period_names = {
-            '1': 'Period 1',
-            '2': 'Period 2',
-        }
+            period_names = {
+                '1': 'Period 1',
+                '2': 'Period 2',
+            }
 
-        for slot in self:
-            day = day_names.get(slot.day, '')
-            period = period_names.get(slot.period, '')
+            for slot in self:
+                day = day_names.get(slot.day, '')
+                period = period_names.get(slot.period, '')
 
-            def format_time(value):
-                hours = int(value)
-                minutes = int(round((value - hours) * 60))
-                return f'{hours:02d}:{minutes:02d}'
+                def format_time(value):
+                    hours = int(value)
+                    minutes = int(round((value - hours) * 60))
+                    return f'{hours:02d}:{minutes:02d}'
 
-            start = format_time(slot.start_time)
-            end = format_time(slot.end_time)
+                start = format_time(slot.start_time)
+                end = format_time(slot.end_time)
 
-            if slot.schedule_id:
-                slot.name = (
-                    f'{slot.schedule_id.name} - '
-                    f'{day} - {period} '
-                    f'({start} - {end})'
-                )
-            else:
-                slot.name = f'{day} - {period} ({start} - {end})'
+                if slot.schedule_id:
+                    slot.name = (
+                        f'{slot.schedule_id.name} - '
+                        f'{day} - {period} '
+                        f'({start} - {end})'
+                    )
+                else:
+                    slot.name = f'{day} - {period} ({start} - {end})'

@@ -90,6 +90,7 @@ class EnrollmentStudyHold(models.Model):
             else:
                 record.duration = 0
 
+
     @api.constrains('start_date', 'end_date')
     def _check_dates(self):
         for record in self:
@@ -177,6 +178,7 @@ class EnrollmentStudyHold(models.Model):
 
             record.status = 'active'
             record.student_id.status = 'on_hold'
+
 
     def action_complete(self):
         for record in self:

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
 <templates xml:space="preserve">
     <t t-name="school_system.SchoolDashboard">
         <div class="o_school_dashboard p-3 p-lg-4">
 
-            <!-- Dashboard heading -->
             <div class="o_school_dashboard_header mb-4">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                     <div class="d-flex align-items-center gap-3">
@@ -29,7 +29,6 @@
                 </div>
             </div>
 
-            <!-- Loading state -->
             <t t-if="state.loading">
                 <div class="o_school_loading">
                     <i class="fa fa-spinner fa-spin fa-2x"/>
@@ -37,7 +36,6 @@
                 </div>
             </t>
 
-            <!-- Error state -->
             <t t-elif="state.error">
                 <div class="alert alert-danger d-flex align-items-start gap-2"
                      role="alert">
@@ -57,17 +55,13 @@
             </t>
 
             <t t-else="">
-                <!-- KPI cards -->
                 <div class="o_school_section_heading mb-3">
                     <h2>Overview</h2>
                     <span>School statistics</span>
                 </div>
 
-
-                <!-- Analytics charts -->
                 <div class="o_school_charts">
 
-                    <!-- Student status doughnut -->
                     <section class="o_school_chart_card">
                         <div class="o_school_chart_header">
                             <div>
@@ -114,7 +108,6 @@
                         </t>
                     </section>
 
-                    <!-- Students by classroom -->
                     <section class="o_school_chart_card">
                         <div class="o_school_chart_header">
                             <div>
@@ -158,7 +151,6 @@
                         </div>
                     </section>
 
-                    <!-- Monthly enrollment trend -->
                     <section class="o_school_chart_card o_school_chart_wide">
                         <div class="o_school_chart_header">
                             <div>
@@ -229,6 +221,7 @@
                                         </span>
                                     </t>
                                 </div>
+
                             </div>
                         </t>
                     </section>
@@ -236,7 +229,6 @@
 
                 <div class="row g-3 mb-4">
 
-                    <!-- Total students -->
                     <div class="col-12 col-sm-6 col-xxl">
                         <div class="o_school_stat_card o_stat_students h-100">
                             <div class="o_school_stat_top">
@@ -258,9 +250,9 @@
                                 <i class="fa fa-arrow-right ms-1"/>
                             </button>
                         </div>
+
                     </div>
 
-                    <!-- Active students -->
                     <div class="col-12 col-sm-6 col-xxl">
                         <div class="o_school_stat_card o_stat_active h-100">
                             <div class="o_school_stat_top">
@@ -284,7 +276,6 @@
                         </div>
                     </div>
 
-                    <!-- Students on hold -->
                     <div class="col-12 col-sm-6 col-xxl">
                         <div class="o_school_stat_card o_stat_hold h-100">
                             <div class="o_school_stat_top">
@@ -308,7 +299,6 @@
                         </div>
                     </div>
 
-                    <!-- Teachers -->
                     <div class="col-12 col-sm-6 col-xxl">
                         <div class="o_school_stat_card o_stat_teachers h-100">
                             <div class="o_school_stat_top">
@@ -332,7 +322,6 @@
                         </div>
                     </div>
 
-                    <!-- Classrooms -->
                     <div class="col-12 col-sm-6 col-xxl">
                         <div class="o_school_stat_card o_stat_classrooms h-100">
                             <div class="o_school_stat_top">
@@ -358,7 +347,6 @@
 
                 </div>
 
-                <!-- Average score by subject -->
                 <section class="o_school_chart_card">
                     <div class="o_school_chart_header">
                         <div>
@@ -401,7 +389,6 @@
                     </div>
                 </section>
 
-                <!-- Grade distribution -->
                 <section class="o_school_chart_card">
                     <div class="o_school_chart_header">
                         <div>
@@ -449,7 +436,6 @@
                         </div>
                     </t>
                 </section>
-
 
                 <div class="school-student-ranking card mt-4">
                     <div class="card-header d-flex align-items-center justify-content-between">
@@ -540,7 +526,6 @@
                     </div>
                 </div>
 
-                <!-- Recent students section -->
                 <div class="o_school_section_heading mb-3">
                     <div>
                         <h2>Recent Students</h2>
