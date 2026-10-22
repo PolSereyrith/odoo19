@@ -24,10 +24,36 @@ class EnrollmentEnrollment(models.Model):
 
     term_id = fields.Many2one(
         'enroll.term',
-        string='Academic Term',
+        string='Enrolling Term',
         required=True,
-        readonly=True,
         ondelete='restrict',
+        domain="[('active', '=', True)]",
+    )
+
+    is_makeup = fields.Boolean(
+        string='Makeup',
+        default=False,
+        copy=False,
+    )
+
+    failed_subject_line_id = fields.Many2one(
+        'school.student.score.line',
+        string='Failed Subject to Retake',
+        ondelete='restrict',
+        domain="[('is_graded', '=', True), ('score', '<', 50), \
+                ('score_id.student_id.enrollment_student_id', '=', student_id)]",
+    )
+
+    school_student_id = fields.Many2one(
+        'school.student',
+        string='School Student',
+        compute='_compute_school_student_id',
+        store=True,
+        index=True,
+    )
+
+    student_year_level = fields.Selection(
+        related='student_id.year_level', string='Student Academic Stage', readonly=True,
     )
 
     term_year_level = fields.Selection(
@@ -42,6 +68,12 @@ class EnrollmentEnrollment(models.Model):
         readonly=True,
     )
 
+    term_stage_display = fields.Char(
+        string='Academic Stage',
+        related='term_id.stage_display',
+        readonly=True,
+    )
+
     enrollment_date = fields.Date(
         string='Enrollment Date',
         required=True,
@@ -49,6 +81,17 @@ class EnrollmentEnrollment(models.Model):
         copy=False,
         default=fields.Date.context_today,
     )
+
+    enrollment_date_display = fields.Char(
+        string='Enrollment Date', compute='_compute_enrollment_date_display',
+    )
+
+    @api.depends('enrollment_date')
+    def _compute_enrollment_date_display(self):
+        for record in self:
+            record.enrollment_date_display = (
+                record.enrollment_date.strftime('%b %d, %Y') if record.enrollment_date else ''
+            )
 
     shift = fields.Selection(
         [
@@ -58,6 +101,7 @@ class EnrollmentEnrollment(models.Model):
         ],
         string='Shift',
         required=True,
+        default='morning',
     )
 
     class_id = fields.Many2one(
@@ -93,76 +137,214 @@ class EnrollmentEnrollment(models.Model):
         string='Subjects & Schedules',
     )
 
-    total_credits = fields.Float(
-        string='Total Credits',
-        compute='_compute_total_credits',
-        store=True,
-    )
-
     notes = fields.Text(
         string='Notes',
     )
 
+    def init(self):
+        # Backfill makeup markers for subject snapshots created before the field existed.
+        self.env.cr.execute("""
+            UPDATE school_student_subject AS subject
+               SET is_makeup = enrollment.is_makeup
+              FROM enroll_enrollment AS enrollment
+             WHERE subject.enrollment_id = enrollment.id
+        """)
+
+    @api.depends('student_id', 'student_id.school_student_id')
+    def _compute_school_student_id(self):
+        for record in self:
+            linked_id = record.student_id.school_student_id
+            record.school_student_id = self.env['school.student'].browse(linked_id) if linked_id else False
+
     @api.onchange('class_id')
     def _onchange_class_id(self):
-        if self.class_id:
-            self.teacher_id = self.class_id.teacher_id
-        else:
-            self.teacher_id = False
+        for record in self:
+            record.teacher_id = record.class_id.teacher_id if record.class_id else False
+            if record.class_id and not record.shift:
+                record.shift = 'morning'
+            if record.term_id and record.shift:
+                record._prepare_subject_lines()
 
     @api.onchange('student_id')
     def _onchange_student_id(self):
-        if not self.student_id:
-            self.term_id = False
-            self.line_ids = [(5, 0, 0)]
-            return
-
-        term = self._get_next_term_for_student(
-            self.student_id
-        )
-
-        self.term_id = term or False
-
-        if self.term_id and self.shift:
-            self._prepare_subject_lines()
-        else:
-            self.line_ids = [(5, 0, 0)]
-
-    @api.onchange('term_id', 'shift')
-    def _onchange_term_or_shift(self):
-        if self.term_id and self.shift:
-            self._prepare_subject_lines()
-        else:
-            self.line_ids = [(5, 0, 0)]
-
-    @api.depends('line_ids.credit')
-    def _compute_total_credits(self):
         for record in self:
-            record.total_credits = sum(
-                record.line_ids.mapped('credit')
-            )
+            if not record.student_id:
+                record.term_id = False
+                record.line_ids = [(5, 0, 0)]
+                continue
 
-    @api.constrains('student_id', 'term_id')
+            if record.is_makeup:
+                record._set_makeup_term_domain()
+                if record.failed_subject_line_id:
+                    record._set_default_makeup_term()
+            else:
+                term = record._get_next_term_for_student(record.student_id)
+                record.term_id = term or False
+
+            if record.term_id and record.shift and record.class_id:
+                record._prepare_subject_lines()
+            else:
+                record.line_ids = [(5, 0, 0)]
+
+    @api.onchange('term_id', 'shift', 'class_id', 'is_makeup', 'failed_subject_line_id')
+    def _onchange_term_shift_class_or_makeup(self):
+        for record in self:
+            if record.is_makeup:
+                record._set_makeup_term_domain()
+                if record.failed_subject_line_id:
+                    record._set_default_makeup_term()
+            elif record.student_id and not record.term_id:
+                record.term_id = record._get_next_term_for_student(record.student_id)
+
+            if record.term_id and record.shift and record.class_id:
+                record._prepare_subject_lines()
+            elif not record.class_id or not record.shift or not record.term_id:
+                record.line_ids = [(5, 0, 0)]
+
+    def _get_makeup_subject(self):
+        self.ensure_one()
+        failed_line = self.failed_subject_line_id
+        if not failed_line:
+            return self.env['enroll.subject']
+        snapshot = failed_line.subject_id
+        subject = snapshot.enroll_subject_id if snapshot else False
+        if not subject and snapshot and snapshot.subject_code:
+            subject = self.env['enroll.subject'].search([
+                ('code', '=', snapshot.subject_code),
+                ('active', '=', True),
+            ], limit=1)
+        return subject or self.env['enroll.subject']
+
+    @api.onchange('is_makeup', 'failed_subject_line_id', 'student_id')
+    def _onchange_makeup_domains(self):
+        self.ensure_one()
+        subject = self._get_makeup_subject() if self.is_makeup else False
+        term_domain = [('active', '=', True)]
+        class_domain = [('active', '=', True)]
+        if subject:
+            term_domain.append(('year_level', '=', subject.year_level))
+            class_domain.append(('year_level', '=', subject.year_level))
+        elif self.term_year_level:
+            class_domain.append(('year_level', '=', self.term_year_level))
+        return {'domain': {'term_id': term_domain, 'class_id': class_domain}}
+
+    def _set_makeup_term_domain(self):
+        self.ensure_one()
+        subject = self._get_makeup_subject()
+        if subject:
+            return {'domain': {'term_id': [
+                ('active', '=', True), ('year_level', '=', subject.year_level),
+            ]}}
+        return {'domain': {'term_id': [('active', '=', True)]}}
+
+    def _set_default_makeup_term(self):
+        self.ensure_one()
+        subject = self._get_makeup_subject()
+        if not subject:
+            return
+        if self.term_id and self.term_id.year_level == subject.year_level:
+            return
+        terms = self.env['enroll.term'].search([
+            ('active', '=', True),
+            ('year_level', '=', subject.year_level),
+            ('end_date', '>=', fields.Date.context_today(self)),
+        ], order='start_date asc, id asc', limit=1)
+        self.term_id = terms[:1] or False
+
+    @api.constrains('student_id', 'term_id', 'is_makeup', 'failed_subject_line_id')
     def _check_duplicate_term(self):
         for record in self:
             if not record.student_id or not record.term_id:
                 continue
-
-            duplicate = self.search(
-                [
+            if record.is_makeup:
+                if not record.failed_subject_line_id:
+                    continue
+                duplicate = self.search([
                     ('id', '!=', record.id),
                     ('student_id', '=', record.student_id.id),
                     ('term_id', '=', record.term_id.id),
+                    ('is_makeup', '=', True),
+                    ('failed_subject_line_id', '=', record.failed_subject_line_id.id),
                     ('status', '!=', 'rejected'),
-                ],
-                limit=1,
-            )
+                ], limit=1)
+                if duplicate:
+                    raise ValidationError(
+                        'This failed subject already has a makeup enrollment for this term.'
+                    )
+            else:
+                duplicate = self.search([
+                    ('id', '!=', record.id),
+                    ('student_id', '=', record.student_id.id),
+                    ('term_id', '=', record.term_id.id),
+                    ('is_makeup', '=', False),
+                    ('status', '!=', 'rejected'),
+                ], limit=1)
+                if duplicate:
+                    raise ValidationError(
+                        'This student already has a regular enrollment for this academic term.'
+                    )
 
-            if duplicate:
+    @api.constrains('student_id', 'term_id', 'class_id', 'is_makeup', 'failed_subject_line_id')
+    def _check_makeup_details(self):
+        for record in self:
+            if not record.is_makeup:
+                if record.class_id and record.term_id and record.class_id.year_level != record.term_id.year_level:
+                    raise ValidationError(
+                        'The selected class year must match the academic term year.'
+                    )
+                continue
+            failed_line = record.failed_subject_line_id
+            if not failed_line:
+                continue
+            if not failed_line.is_graded or failed_line.score >= 50:
                 raise ValidationError(
-                    'This student already has an enrollment '
-                    'for this academic term.'
+                    'Only finalized subjects with scores below 50 can be retaken.'
                 )
+            subject = record._get_makeup_subject()
+            if not subject:
+                raise ValidationError(
+                    'The failed subject could not be matched to an active enrollment subject.'
+                )
+            if record.term_id and record.term_id.year_level != subject.year_level:
+                raise ValidationError(
+                    'Choose an academic term matching the failed subject year level.'
+                )
+            if record.class_id and record.class_id.year_level != subject.year_level:
+                raise ValidationError(
+                    'Choose a class matching the failed subject year level.'
+                )
+            if failed_line.score_id.student_id.enrollment_student_id != record.student_id.id:
+                raise ValidationError(
+                    'The selected failed subject belongs to a different student.'
+                )
+
+    @api.constrains('student_id', 'line_ids', 'status')
+    def _check_student_schedule_overlap(self):
+        active_statuses = ('submitted', 'approved', 'enrolled')
+        for record in self:
+            if not record.student_id or record.status not in active_statuses:
+                continue
+            other_enrollments = self.search([
+                ('id', '!=', record.id),
+                ('student_id', '=', record.student_id.id),
+                ('status', 'in', list(active_statuses)),
+            ])
+            current_slots = record.line_ids.mapped('schedule_slot_id')
+            for other in other_enrollments:
+                other_slots = other.line_ids.mapped('schedule_slot_id')
+                for current_slot in current_slots:
+                    for other_slot in other_slots:
+                        if current_slot.day != other_slot.day:
+                            continue
+                        if (
+                            current_slot.start_time < other_slot.end_time
+                            and current_slot.end_time > other_slot.start_time
+                        ):
+                            raise ValidationError(
+                                'This enrollment overlaps with another active class schedule '
+                                'for the same student (%s, %s). Choose a class or shift with no conflict.'
+                                % (current_slot.day, current_slot.name)
+                            )
 
     @api.constrains('student_id')
     def _check_student_on_hold(self):
@@ -190,19 +372,33 @@ class EnrollmentEnrollment(models.Model):
             if not vals.get('enrollment_date'):
                 vals['enrollment_date'] = fields.Date.context_today(self)
 
-            # Academic term
+            # Academic term: makeup enrollments use a term matching the failed subject.
             if not vals.get('term_id') and vals.get('student_id'):
-                student = self.env['enroll.student'].browse(
-                    vals['student_id']
-                )
-
-                if student.exists():
-                    term = self._get_next_term_for_student(
-                        student
-                    )
-
-                    if term:
-                        vals['term_id'] = term.id
+                student = self.env['enroll.student'].browse(vals['student_id'])
+                if student.exists() and vals.get('is_makeup') and vals.get('failed_subject_line_id'):
+                    failed_line = self.env['school.student.score.line'].browse(
+                        vals['failed_subject_line_id']
+                    ).exists()
+                    subject = failed_line.subject_id.enroll_subject_id if failed_line else False
+                    if not subject and failed_line and failed_line.subject_code:
+                        subject = self.env['enroll.subject'].search([
+                            ('code', '=', failed_line.subject_code),
+                            ('active', '=', True),
+                        ], limit=1)
+                    if subject:
+                        term = self.env['enroll.term'].search([
+                            ('year_level', '=', subject.year_level),
+                            ('active', '=', True),
+                            ('end_date', '>=', fields.Date.context_today(self)),
+                        ], order='start_date asc, id asc', limit=1)
+                    else:
+                        term = False
+                elif student.exists():
+                    term = self._get_next_term_for_student(student)
+                else:
+                    term = False
+                if term:
+                    vals['term_id'] = term.id
 
             # Teacher comes from Class
             if vals.get('class_id'):
@@ -221,77 +417,95 @@ class EnrollmentEnrollment(models.Model):
             else:
                 vals['teacher_id'] = False
 
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        for enrollment in records:
+            if (
+                enrollment.status == 'draft'
+                and enrollment.term_id
+                and enrollment.shift
+                and enrollment.class_id
+                and not enrollment.line_ids
+            ):
+                enrollment._prepare_subject_lines()
+        return records
 
     def write(self, vals):
-
+        vals = dict(vals)
         if 'class_id' in vals:
-            if vals['class_id']:
-                class_record = self.env['school.classroom'].browse(
-                    vals['class_id']
-                )
-
-                if class_record.exists():
-                    vals['teacher_id'] = (
-                        class_record.teacher_id.id
-                        if class_record.teacher_id
-                        else False
-                    )
-                else:
-                    vals['teacher_id'] = False
-            else:
-                vals['teacher_id'] = False
+            class_record = self.env['school.classroom'].browse(vals['class_id']).exists() if vals['class_id'] else False
+            vals['teacher_id'] = class_record.teacher_id.id if class_record and class_record.teacher_id else False
 
         result = super().write(vals)
 
-        if 'shift' in vals:
+        refresh_fields = {
+            'class_id', 'teacher_id', 'shift', 'term_id',
+            'is_makeup', 'failed_subject_line_id',
+        }
+        if refresh_fields.intersection(vals):
             for enrollment in self:
-                if enrollment.term_id and enrollment.shift:
+                if enrollment.status in ('draft', 'submitted'):
                     enrollment._prepare_subject_lines()
 
         if (
-                'class_id' in vals
-                or 'teacher_id' in vals
-                or 'shift' in vals
-                or 'line_ids' in vals
+            refresh_fields.intersection(vals)
+            or 'line_ids' in vals
         ):
             for enrollment in self:
-
                 student = enrollment.student_id
-
                 if not student.school_student_id:
                     continue
-
                 school_student = self.env['school.student'].browse(
                     student.school_student_id
-                )
-
-                if not school_student.exists():
+                ).exists()
+                if not school_student:
                     continue
 
-                # Sync Class + Teacher
-                school_student.with_context(
-                    from_enrollment_system=True
-                ).write({
-                    'class_id': (
-                        enrollment.class_id.id
-                        if enrollment.class_id
-                        else False
-                    ),
-                    'teacher_id': (
-                        enrollment.teacher_id.id
-                        if enrollment.teacher_id
-                        else False
-                    ),
-                })
+                # Makeup classes are added to history; they must not replace
+                # the student's primary class or teacher.
+                if (
+                    enrollment.status in ('approved', 'enrolled')
+                    and not enrollment.is_makeup
+                    and {'class_id', 'teacher_id', 'shift'}.intersection(vals)
+                ):
+                    school_student.with_context(
+                        from_enrollment_system=True
+                    ).write({
+                        'class_id': enrollment.class_id.id if enrollment.class_id else False,
+                        'teacher_id': enrollment.teacher_id.id if enrollment.teacher_id else False,
+                    })
 
-                # Sync Subjects + Schedules
-                enrollment._sync_subjects_to_school()
+                if enrollment.status in ('approved', 'enrolled'):
+                    enrollment._sync_subjects_to_school()
 
         return result
 
     def action_submit(self):
         for record in self:
+
+            if record.status != 'draft':
+                raise UserError(
+                    'Only draft enrollments can be submitted.'
+                )
+
+            # Older form versions or incomplete inline rows may leave a line
+            # without a subject. Remove those rows and rebuild from the class
+            # timetable before validating or changing the enrollment status.
+            incomplete_lines = record.line_ids.filtered(
+                lambda line: not line.subject_id
+            )
+            if incomplete_lines:
+                incomplete_lines.unlink()
+
+            if record.class_id and record.term_id and record.shift and not record.line_ids:
+                record._prepare_subject_lines()
+
+            # Do not let incomplete rows pass submission, even if another
+            # customization creates them after the timetable refresh.
+            if not record.line_ids or any(not line.subject_id for line in record.line_ids):
+                raise UserError(
+                    'No complete subjects were assigned. Check that this class has an active timetable '
+                    'for the selected shift and that its periods have subjects assigned.'
+                )
 
             if record.status != 'draft':
                 raise UserError(
@@ -304,11 +518,38 @@ class EnrollmentEnrollment(models.Model):
                     'and cannot submit a new enrollment.'
                 )
 
+            if not record.class_id:
+                raise UserError('Select a class before submitting the enrollment.')
+
             if not record.line_ids:
                 raise UserError(
-                    'You must add at least one subject '
-                    'before submitting the enrollment.'
+                    'No subjects were assigned from this class timetable. '
+                    'Configure the class schedule and assign its subjects first.'
                 )
+
+            if record.is_makeup and not record.failed_subject_line_id:
+                raise UserError('Select the failed subject this enrollment will retake.')
+
+            if record.is_makeup:
+                retake_subject = record._get_makeup_subject()
+                if len(record.line_ids) != 1 or record.line_ids.subject_id != retake_subject:
+                    raise UserError(
+                        'A makeup enrollment must contain only the selected failed subject.'
+                    )
+
+            for line in record.line_ids:
+                if not line.schedule_slot_id:
+                    raise UserError('Every enrolled subject must have a class schedule.')
+                if any(
+                    slot.subject_id != line.subject_id
+                    or slot.schedule_id.classroom_id != record.class_id
+                    or slot.shift != record.shift
+                    for slot in line.schedule_slot_id
+                ):
+                    raise UserError(
+                        'The class timetable changed after these subjects were selected. '
+                        'Change the class or shift and let Odoo refresh the assigned subjects.'
+                    )
 
             record.status = 'submitted'
 
@@ -338,10 +579,14 @@ class EnrollmentEnrollment(models.Model):
                     'and cannot be enrolled.'
                 )
 
-            # Create/update school student including class + teacher
-            record.student_id._create_school_student(record)
+            # Makeup enrollments add a class-history entry without replacing
+            # the student's primary/current classroom and teacher.
+            if record.is_makeup:
+                record.student_id._create_school_student()
+            else:
+                record.student_id._create_school_student(record)
 
-            # Sync subjects
+            # Sync subjects and their class-specific timetable snapshots.
             record._sync_subjects_to_school()
 
             record.status = 'enrolled'
@@ -383,6 +628,10 @@ class EnrollmentEnrollment(models.Model):
                 raise UserError(
                     'Only enrolled records can be completed.'
                 )
+
+            if record.is_makeup:
+                record.status = 'completed'
+                continue
 
             # Year 4 Semester 2 = Graduation
             if (
@@ -457,8 +706,8 @@ class EnrollmentEnrollment(models.Model):
                 school_subject = SchoolStudentSubject.search(
                     [
                         ('student_id', '=', school_student.id),
+                        ('enrollment_id', '=', enrollment.id),
                         ('subject_code', '=', line.subject_id.code),
-                        ('term_name', '=', enrollment.term_id.name),
                     ],
                     limit=1,
                 )
@@ -467,9 +716,13 @@ class EnrollmentEnrollment(models.Model):
                     'student_id': school_student.id,
                     'subject_code': line.subject_id.code,
                     'subject_name': line.subject_id.name,
-                    'credit': line.subject_id.credit,
                     'term_name': enrollment.term_id.name,
                     'schedule_display': schedule_display,
+                    'enroll_subject_id': line.subject_id.id,
+                    'class_id': enrollment.class_id.id if enrollment.class_id else False,
+                    'shift': enrollment.shift,
+                    'enrollment_id': enrollment.id,
+                    'is_makeup': enrollment.is_makeup,
                     'active': True,
                 }
 
@@ -553,54 +806,48 @@ class EnrollmentEnrollment(models.Model):
 
     def _prepare_subject_lines(self):
         self.ensure_one()
-
-        if not self.term_id or not self.shift:
-            return
-
-        year_level = self.term_id.year_level
-
-        subjects = self.env['enroll.subject'].search(
-            [
-                ('year_level', '=', year_level),
-                ('active', '=', True),
-            ],
-            order='code, id',
-            limit=4,
-        )
-
-        if not subjects:
+        if not self.term_id or not self.shift or not self.class_id:
             self.line_ids = [(5, 0, 0)]
             return
 
-        Slot = self.env['enroll.schedule.slot']
+        if self.is_makeup:
+            subject = self._get_makeup_subject()
+            if not subject:
+                self.line_ids = [(5, 0, 0)]
+                return
+            if subject.year_level != self.class_id.year_level:
+                self.line_ids = [(5, 0, 0)]
+                return
+            subjects = subject
+        else:
+            if self.class_id.year_level != self.term_id.year_level:
+                self.line_ids = [(5, 0, 0)]
+                return
+            subjects = self.env['enroll.subject'].search([
+                ('year_level', '=', self.term_id.year_level),
+                ('active', '=', True),
+            ], order='code, id')
+
+        schedule = self.env['enroll.schedule'].search([
+            ('classroom_id', '=', self.class_id.id),
+            ('shift', '=', self.shift),
+            ('active', '=', True),
+        ], limit=1)
+        if not schedule:
+            # Do not silently use a shared template: the class owns its timetable.
+            self.line_ids = [(5, 0, 0)]
+            return
 
         commands = [(5, 0, 0)]
-
         for subject in subjects:
-
-            schedule_slots = Slot.search(
-                [
-                    ('year_level', '=', year_level),
-                    ('shift', '=', self.shift),
-                    ('subject_id', '=', subject.id),
-                ],
-                order='day_order, period, id',
-            )
-
-            if not schedule_slots:
+            slots = schedule.slot_ids.filtered(
+                lambda slot: slot.subject_id == subject
+            ).sorted(key=lambda slot: (slot.day_order, slot.start_time, slot.id))
+            if not slots:
                 continue
-
-            commands.append(
-                (
-                    0,
-                    0,
-                    {
-                        'subject_id': subject.id,
-                        'schedule_slot_id': [
-                            (6, 0, schedule_slots.ids)
-                        ],
-                    },
-                )
-            )
-
+            commands.append((0, 0, {
+                'subject_id': subject.id,
+                'schedule_slot_id': [(6, 0, slots.ids)],
+            }))
         self.line_ids = commands
+

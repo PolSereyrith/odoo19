@@ -41,6 +41,21 @@ class EnrollmentTerm(models.Model):
         required=True,
     )
 
+    stage_display = fields.Char(
+        string='Year / Semester',
+        compute='_compute_stage_display',
+        store=True,
+    )
+
+    @api.depends('year_level', 'semester')
+    def _compute_stage_display(self):
+        year_labels = dict([('1', 'Year 1'), ('2', 'Year 2'), ('3', 'Year 3'), ('4', 'Year 4')])
+        semester_labels = dict([('1', 'Semester 1'), ('2', 'Semester 2')])
+        for term in self:
+            year = year_labels.get(term.year_level, '')
+            semester = semester_labels.get(term.semester, '')
+            term.stage_display = ' - '.join(part for part in (year, semester) if part)
+
     start_date = fields.Date(
         string='Start Date',
         required=True,

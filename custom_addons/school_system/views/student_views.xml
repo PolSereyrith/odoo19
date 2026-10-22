@@ -85,7 +85,6 @@
                                             <field name="subject_code" readonly="1"/>
                                             <field name="subject_name" readonly="1"/>
                                             <field name="term_name" readonly="1"/>
-                                            <field name="credit" readonly="1"/>
                                             <field name="score"/>
                                             <field name="grade" readonly="1"/>
                                             <field name="remarks"/>

@@ -20,23 +20,7 @@
         name="Subjects"
         parent="menu_enrollment_root"
         action="action_enroll_subject"
-        sequence="20"/>
-
-        <!-- No Menu
-    <menuitem
-        id="menu_enrollment_terms"
-        name="Academic Terms"
-        parent="menu_enrollment_root"
-        action="action_enrollment_term"
-        sequence="20"/>
-        -->
-
-    <menuitem
-        id="menu_enrollment_schedules"
-        name="Schedules"
-        parent="menu_enrollment_root"
-        action="action_enroll_schedule"
-        sequence="30"
+        sequence="20"
     />
 
     <menuitem

@@ -8,7 +8,6 @@
             <list default_order="employee_id asc">
                 <field name="employee_id" readonly="1"/>
                 <field name="name"/>
-                <field name="subject"/>
                 <field name="phone"/>
                 <field name="email"/>
                 <field name="active"/>
@@ -27,7 +26,6 @@
                         <group string="Teacher Information">
                             <field name="employee_id" readonly="1"/>
                             <field name="name"/>
-                            <field name="subject"/>
                         </group>
 
                         <group string="Contact">

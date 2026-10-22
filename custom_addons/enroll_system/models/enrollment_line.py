@@ -16,7 +16,7 @@ class EnrollmentSubjectLine(models.Model):
     subject_id = fields.Many2one(
         'enroll.subject',
         string='Subject',
-        required=True,
+        required=False,
         ondelete='restrict',
     )
     schedule_slot_id = fields.Many2many(
@@ -27,38 +27,8 @@ class EnrollmentSubjectLine(models.Model):
         string='Schedules',
         domain="[('subject_id', '=', subject_id), "
                "('year_level', '=', parent.term_year_level), "
-               "('shift', '=', parent.shift)]",
-    )
-
-    schedule_day = fields.Selection(
-        related='schedule_slot_id.day',
-        string='Day',
-        readonly=True,
-    )
-
-    schedule_period = fields.Selection(
-        related='schedule_slot_id.period',
-        string='Period',
-        readonly=True,
-    )
-
-    schedule_start_time = fields.Float(
-        related='schedule_slot_id.start_time',
-        string='Start',
-        readonly=True,
-    )
-
-    schedule_end_time = fields.Float(
-        related='schedule_slot_id.end_time',
-        string='End',
-        readonly=True,
-    )
-
-    credit = fields.Float(
-        string='Credits',
-        related='subject_id.credit',
-        store=True,
-        readonly=True,
+               "('shift', '=', parent.shift), "
+               "('schedule_id.classroom_id', '=', parent.class_id)]",
     )
 
     schedule_display = fields.Text(
@@ -67,7 +37,7 @@ class EnrollmentSubjectLine(models.Model):
         readonly=True,
     )
 
-    @api.depends('schedule_slot_id')
+    @api.depends('schedule_slot_id.name')
     def _compute_schedule_display(self):
         for line in self:
             slots = line.schedule_slot_id.sorted(
@@ -80,22 +50,34 @@ class EnrollmentSubjectLine(models.Model):
     @api.onchange('subject_id')
     def _onchange_subject_id(self):
         for line in self:
-            if (
-                line.schedule_slot_id
-                and line.schedule_slot_id.subject_id != line.subject_id
+            if line.schedule_slot_id and any(
+                slot.subject_id != line.subject_id
+                for slot in line.schedule_slot_id
             ):
                 line.schedule_slot_id = False
 
     @api.constrains('subject_id', 'schedule_slot_id')
-    def _check_schedule_subject(self):
+    def _check_schedule_period(self):
         for line in self:
             if not line.subject_id or not line.schedule_slot_id:
                 continue
 
-            if line.schedule_slot_id.subject_id != line.subject_id:
+            if any(
+                slot.subject_id != line.subject_id
+                for slot in line.schedule_slot_id
+            ):
                 raise ValidationError(
-                    'The selected schedule must belong to the selected subject'
+                    'Every selected timetable slot must belong to the selected subject.'
                 )
+            for slot in line.schedule_slot_id:
+                if slot.schedule_id.classroom_id != line.enrollment_id.class_id:
+                    raise ValidationError(
+                        'The selected timetable slot must belong to the selected class.'
+                    )
+                if slot.shift != line.enrollment_id.shift:
+                    raise ValidationError(
+                        'The selected timetable slot must match the enrollment shift.'
+                    )
 
     @api.constrains('subject_id', 'enrollment_id')
     def _check_subject_year(self):

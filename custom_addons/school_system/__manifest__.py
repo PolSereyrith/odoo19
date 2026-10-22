@@ -1,6 +1,6 @@
 {
     'name': 'School System',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Education',
     'summary': 'School student and classroom management',
     'description': """
@@ -20,11 +20,11 @@
         'views/student_views.xml',
         'views/teacher_views.xml',
         'views/classroom_views.xml',
-        'views/menus.xml',
         'views/score_views.xml',
+        'views/school_dashboard.xml',
+        'views/menus.xml',
         'data/teacher_sequence.xml',
         'report/student_transcript_templates.xml',
-        'views/school_dashboard.xml',
     ],
     'assets': {
         'web.assets_backend': [

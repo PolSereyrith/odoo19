@@ -143,11 +143,17 @@ class SchoolStudent(models.Model):
             'school_system.action_report_student_transcript'
         ).report_action(self)
 
-    @api.depends('score_ids', 'score_ids.subject_score_ids')
+    @api.depends(
+        'score_ids', 'score_ids.subject_score_ids',
+        'score_ids.subject_score_ids.score',
+        'score_ids.subject_score_ids.is_graded',
+        'score_ids.subject_score_ids.subject_id.is_makeup',
+        'score_ids.subject_score_ids.subject_id.subject_code',
+    )
     def _compute_score_line_ids(self):
         for student in self:
             student.score_line_ids = student.score_ids.mapped(
-                'subject_score_ids'
+                'effective_subject_score_ids'
             )
 
     @api.constrains('class_id', 'teacher_id')

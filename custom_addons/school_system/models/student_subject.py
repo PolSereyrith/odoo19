@@ -25,11 +25,6 @@ class SchoolStudentSubject(models.Model):
         readonly=True,
     )
 
-    credit = fields.Float(
-        string='Credits',
-        readonly=True,
-    )
-
     term_name = fields.Char(
         string='Academic Term',
         readonly=True,
@@ -39,6 +34,14 @@ class SchoolStudentSubject(models.Model):
         string='Schedules',
         readonly=True,
     )
+
+    # Stored as an integer reference to avoid a dependency cycle: school_system
+    # is installed before enroll_system.
+    enrollment_id = fields.Integer(string='Enrollment Record ID', readonly=True, index=True)
+    enroll_subject_id = fields.Integer(string='Enrollment Subject ID', readonly=True, index=True)
+    class_id = fields.Many2one('school.classroom', string='Class', readonly=True, ondelete='set null')
+    shift = fields.Selection([('morning', 'Morning'), ('afternoon', 'Afternoon'), ('night', 'Night')], string='Shift', readonly=True)
+    is_makeup = fields.Boolean(string='Makeup Subject', default=False, readonly=True, index=True)
 
     active = fields.Boolean(
         string='Active',

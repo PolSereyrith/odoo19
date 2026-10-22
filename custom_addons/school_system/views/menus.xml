@@ -39,7 +39,16 @@
         sequence="40"
     />
 
-        <menuitem
+    
+    <menuitem
+        id="menu_school_makeup_subjects"
+        name="Makeup"
+        parent="menu_school_root"
+        action="action_school_makeup_subject_scores"
+        sequence="45"
+    />
+
+    <menuitem
         id="menu_school_dashboard"
         name="Dashboard"
         parent="menu_school_root"

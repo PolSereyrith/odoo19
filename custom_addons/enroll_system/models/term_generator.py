@@ -56,7 +56,5 @@ class EnrollmentTermGenerator(models.AbstractModel):
                     limit=1,
                 )
 
-                if existing:
-                    existing.write(values)
-                else:
+                if not existing:
                     Term.create(values)

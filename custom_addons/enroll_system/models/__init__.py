@@ -3,6 +3,8 @@ from . import term_generator
 from . import student
 from . import subject
 from . import schedule
+from . import classroom
+from . import school_student
 from . import schedule_generator
 from . import enrollment
 from . import enrollment_line

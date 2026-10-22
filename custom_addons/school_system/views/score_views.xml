@@ -29,7 +29,7 @@
 
                         <page string="Subjects &amp; Scores">
 
-                            <field name="subject_score_ids">
+                            <field name="effective_subject_score_ids">
                                 <list create="0" delete="0">
 
                                     <field name="subject_code"
@@ -41,8 +41,6 @@
                                     <field name="term_name"
                                            readonly="1"/>
 
-                                    <field name="credit"
-                                           readonly="1"/>
 
                                     <field name="score"/>
 
@@ -70,6 +68,50 @@
         <field name="name">Scores</field>
         <field name="res_model">school.student.score</field>
         <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_school_makeup_subject_score_list" model="ir.ui.view">
+        <field name="name">school.makeup.subject.score.list</field>
+        <field name="model">school.student.score.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0">
+                <field name="score_id" readonly="1"/>
+                <field name="subject_code" readonly="1"/>
+                <field name="subject_name" readonly="1"/>
+                <field name="term_name" readonly="1"/>
+                <field name="score"/>
+                <field name="grade" readonly="1"/>
+                <field name="remarks"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_school_makeup_subject_score_form" model="ir.ui.view">
+        <field name="name">school.makeup.subject.score.form</field>
+        <field name="model">school.student.score.line</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="score_id" readonly="1"/>
+                        <field name="subject_id" readonly="1"/>
+                        <field name="subject_code" readonly="1"/>
+                        <field name="subject_name" readonly="1"/>
+                        <field name="term_name" readonly="1"/>
+                        <field name="score"/>
+                        <field name="grade" readonly="1"/>
+                        <field name="remarks"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_school_makeup_subject_scores" model="ir.actions.act_window">
+        <field name="name">Makeup Subjects</field>
+        <field name="res_model">school.student.score.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('subject_id.is_makeup', '=', True)]</field>
     </record>
 
 </odoo>

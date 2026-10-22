@@ -57,7 +57,6 @@
                                     <tr>
                                         <th>Code</th>
                                         <th>Subject</th>
-                                        <th class="text-end">Credits</th>
                                         <th class="text-end">Score</th>
                                         <th>Grade</th>
                                         <th class="text-end">GPA Points</th>
@@ -72,9 +71,6 @@
                                             </td>
                                             <td>
                                                 <span t-out="line['name']"/>
-                                            </td>
-                                            <td class="text-end">
-                                                <span t-out="'%.2f' % line['credit']"/>
                                             </td>
                                             <td class="text-end">
                                                 <span t-if="line['is_graded']"
@@ -99,10 +95,6 @@
                                 <span t-if="term['gpa'] is not False"
                                       t-out="'%.2f / 4.00' % term['gpa']"/>
                                 <span t-else="">Not available</span>
-                                <span class="ms-3">
-                                    <strong>Credits earned:</strong>
-                                    <span t-out="'%.2f' % term['earned_credits']"/>
-                                </span>
                             </p>
                         </t>
 
@@ -110,42 +102,14 @@
 
                         <h4>Overall Academic Summary</h4>
 
-                        <table class="table table-sm table-bordered">
-                            <tbody>
-                                <tr>
-                                    <td>
-                                        <strong>Graded Credits</strong>
-                                    </td>
-                                    <td class="text-end">
-                                        <span t-out="'%.2f' % result['graded_credits']"/>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <strong>Total Credits Earned</strong>
-                                    </td>
-                                    <td class="text-end">
-                                        <span t-out="'%.2f' % result['earned_credits']"/>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <strong>Cumulative GPA</strong>
-                                    </td>
-                                    <td class="text-end">
-                                        <strong>
-                                            <span t-if="result['gpa'] is not False"
-                                                  t-out="'%.2f / 4.00' % result['gpa']"/>
-                                            <span t-else="">Not available</span>
-                                        </strong>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-
-                        <p class="text-muted mt-4">
-                            GPA is calculated using finalized subjects
-                            and credit-weighted grade points.
+                        <p>
+                            <strong>Overall Average Score:</strong>
+                            <span t-if="result['average_score'] is not False" t-out="'%.2f' % result['average_score'] + '%'"/>
+                            <span t-else="">Not available</span>
+                            <span class="ms-3"><strong>Cumulative GPA:</strong>
+                                <span t-if="result['gpa'] is not False" t-out="'%.2f / 4.00' % result['gpa']"/>
+                                <span t-else="">Not available</span>
+                            </span>
                         </p>
 
                     </div>

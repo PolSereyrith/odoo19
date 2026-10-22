@@ -1,6 +1,6 @@
 {
     'name': 'Enrollment System',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.2.0',
     'category': 'Education',
     'summary': 'Student enrollment and academic management',
     'description': """
@@ -27,7 +27,9 @@
         'views/student_views.xml',
         'views/subject_views.xml',
         'views/schedule_views.xml',
+        'views/class_schedule_views.xml',
         'views/enrollment_views.xml',
+        'views/school_student_views.xml',
         'views/study_hold_views.xml',
         'views/menus.xml',
     ],
