@@ -33,21 +33,57 @@
                     </group>
 
                     <notebook>
-
-                        <page string="Students">
-                            <field name="student_ids">
-                                <list>
-                                    <field name="student_id"/>
-                                    <field name="name"/>
-                                    <field name="teacher_id"/>
+                        <page string="Morning Shift">
+                            <field name="attendance_morning_ids"
+                                   context="{'default_class_id': id, 'default_shift': 'morning'}"
+                                   domain="[('shift', '=', 'morning')]">
+                                <list editable="bottom" default_order="date desc">
+                                    <field name="date"/>
+                                    <field name="student_id" domain="[('subject_ids.class_id', '=', parent.id), ('subject_ids.shift', '=', 'morning')]"/>
+                                    <field name="shift" column_invisible="True"/>
+                                    <field name="status" widget="selection_badge"
+                                           decoration-success="status == 'present'"
+                                           decoration-danger="status == 'absent'"
+                                           decoration-warning="status == 'late'"
+                                           decoration-info="status == 'excused'"/>
+                                    <field name="notes" optional="hide"/>
                                 </list>
                             </field>
                         </page>
-
-                        <page string="Description">
-                            <field name="description"/>
+                        <page string="Afternoon Shift">
+                            <field name="attendance_afternoon_ids"
+                                   context="{'default_class_id': id, 'default_shift': 'afternoon'}"
+                                   domain="[('shift', '=', 'afternoon')]">
+                                <list editable="bottom" default_order="date desc">
+                                    <field name="date"/>
+                                    <field name="student_id" domain="[('subject_ids.class_id', '=', parent.id), ('subject_ids.shift', '=', 'afternoon')]"/>
+                                    <field name="shift" column_invisible="True"/>
+                                    <field name="status" widget="selection_badge"
+                                           decoration-success="status == 'present'"
+                                           decoration-danger="status == 'absent'"
+                                           decoration-warning="status == 'late'"
+                                           decoration-info="status == 'excused'"/>
+                                    <field name="notes" optional="hide"/>
+                                </list>
+                            </field>
                         </page>
-
+                        <page string="Night Shift">
+                            <field name="attendance_night_ids"
+                                   context="{'default_class_id': id, 'default_shift': 'night'}"
+                                   domain="[('shift', '=', 'night')]">
+                                <list editable="bottom" default_order="date desc">
+                                    <field name="date"/>
+                                    <field name="student_id" domain="[('subject_ids.class_id', '=', parent.id), ('subject_ids.shift', '=', 'night')]"/>
+                                    <field name="shift" column_invisible="True"/>
+                                    <field name="status" widget="selection_badge"
+                                           decoration-success="status == 'present'"
+                                           decoration-danger="status == 'absent'"
+                                           decoration-warning="status == 'late'"
+                                           decoration-info="status == 'excused'"/>
+                                    <field name="notes" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
                     </notebook>
 
                 </sheet>

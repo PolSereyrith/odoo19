@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Attendance List -->
+    <record id="view_school_attendance_list" model="ir.ui.view">
+        <field name="name">school.attendance.list</field>
+        <field name="model">school.attendance</field>
+        <field name="arch" type="xml">
+            <list string="Student Attendance" default_order="date desc">
+                <field name="date"/>
+                <field name="class_id"/>
+                <field name="shift"/>
+                <field name="student_id"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'present'"
+                       decoration-danger="status == 'absent'"
+                       decoration-warning="status == 'late'"
+                       decoration-info="status == 'excused'"/>
+                <field name="notes" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Attendance Form -->
+    <record id="view_school_attendance_form" model="ir.ui.view">
+        <field name="name">school.attendance.form</field>
+        <field name="model">school.attendance</field>
+        <field name="arch" type="xml">
+            <form string="Student Attendance">
+                <sheet>
+                    <group>
+                        <field name="class_id"/>
+                        <field name="shift"/>
+                        <field name="student_id" domain="[('class_id', '=', class_id)]"/>
+                        <field name="date"/>
+                        <field name="status"/>
+                        <field name="notes" placeholder="Optional attendance notes..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+<!-- Attendance Action -->
+    <record id="action_school_attendance" model="ir.actions.act_window">
+        <field name="name">Attendance</field>
+        <field name="res_model">school.classroom</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="school_system.view_school_classroom_list"/>
+    </record>
+</odoo>

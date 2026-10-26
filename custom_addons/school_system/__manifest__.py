@@ -22,8 +22,10 @@
         'views/classroom_views.xml',
         'views/score_views.xml',
         'views/school_dashboard.xml',
+        'views/school_attendance_views.xml',
         'views/menus.xml',
         'data/teacher_sequence.xml',
+        'data/attendance_cron.xml',
         'report/student_transcript_templates.xml',
     ],
     'assets': {
@@ -31,6 +33,7 @@
             'school_system/static/src/dashboard/school_dashboard.js',
             'school_system/static/src/dashboard/school_dashboard.xml',
             'school_system/static/src/dashboard/school_dashboard.scss',
+            'school_system/static/src/css/attendance_status.scss',
         ],
     },
     'installable': True,

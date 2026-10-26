@@ -100,9 +100,11 @@
                                    invisible="not is_makeup"
                                    readonly="status != 'draft'"
                                    domain="[('is_graded', '=', True), ('score', '&lt;', 50), ('score_id.student_id.enrollment_student_id', '=', student_id)]"/>
+                            <field name="makeup_term_ids" invisible="1"/>
+                            <field name="eligible_term_ids" invisible="1"/>
                             <field name="term_id"
                                    readonly="status != 'draft'"
-                                   domain="[('active', '=', True), ('year_level', '&lt;=', student_year_level)]"/>
+                                   domain="([('id', 'in', makeup_term_ids)] if is_makeup else [('id', 'in', eligible_term_ids)])"/>
                             <field name="term_stage_display" readonly="1"/>
                             <field name="term_year_level" invisible="1"/>
                             <field name="student_year_level" invisible="1"/>

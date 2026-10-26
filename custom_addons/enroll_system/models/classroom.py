@@ -48,6 +48,40 @@ class SchoolClassroom(models.Model):
                     schedule.action_assign_unassigned_subjects()
         return True
 
+
+    def action_view_shift_students(self, shift):
+        self.ensure_one()
+        enrollments = self.env['enroll.enrollment'].search([
+            ('class_id', '=', self.id),
+            ('shift', '=', shift),
+            ('is_makeup', '=', False),
+            ('status', 'in', ('approved', 'enrolled', 'completed')),
+            ('school_student_id', '!=', False),
+        ])
+        student_ids = enrollments.mapped('school_student_id').ids
+        return {
+            'type': 'ir.actions.act_window',
+            'name': dict([
+                ('morning', 'Morning Shift Students'),
+                ('afternoon', 'Afternoon Shift Students'),
+                ('night', 'Night Shift Students'),
+            ]).get(shift, 'Shift Students'),
+            'res_model': 'school.student',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', student_ids)],
+            'target': 'new',
+            'context': {'create': False},
+        }
+
+    def action_view_morning_students(self):
+        return self.action_view_shift_students('morning')
+
+    def action_view_afternoon_students(self):
+        return self.action_view_shift_students('afternoon')
+
+    def action_view_night_students(self):
+        return self.action_view_shift_students('night')
+
     def action_generate_class_schedules(self):
         self._ensure_class_schedules()
         for classroom in self:

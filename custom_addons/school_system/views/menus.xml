@@ -35,17 +35,32 @@
         id="menu_school_scores"
         name="Scores"
         parent="menu_school_root"
-        action="action_school_student_score"
         sequence="40"
     />
 
     
     <menuitem
+        id="menu_school_student_scores"
+        name="Scores"
+        parent="menu_school_scores"
+        action="action_school_student_score"
+        sequence="10"
+    />
+
+    <menuitem
         id="menu_school_makeup_subjects"
         name="Makeup"
-        parent="menu_school_root"
+        parent="menu_school_scores"
         action="action_school_makeup_subject_scores"
-        sequence="45"
+        sequence="20"
+    />
+
+    <menuitem
+        id="menu_school_attendance"
+        name="Attendance"
+        parent="menu_school_root"
+        action="action_school_attendance"
+        sequence="50"
     />
 
     <menuitem
@@ -53,7 +68,7 @@
         name="Dashboard"
         parent="menu_school_root"
         action="action_school_dashboard"
-        sequence="50"
+        sequence="55"
     />
 
 </odoo>

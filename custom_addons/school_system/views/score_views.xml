@@ -81,6 +81,7 @@
                 <field name="term_name" readonly="1"/>
                 <field name="score"/>
                 <field name="grade" readonly="1"/>
+                <field name="is_graded"/>
                 <field name="remarks"/>
             </list>
         </field>
@@ -100,6 +101,7 @@
                         <field name="term_name" readonly="1"/>
                         <field name="score"/>
                         <field name="grade" readonly="1"/>
+                        <field name="is_graded"/>
                         <field name="remarks"/>
                     </group>
                 </sheet>

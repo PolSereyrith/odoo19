@@ -27,7 +27,6 @@ class EnrollmentEnrollment(models.Model):
         string='Enrolling Term',
         required=True,
         ondelete='restrict',
-        domain="[('active', '=', True)]",
     )
 
     is_makeup = fields.Boolean(
@@ -42,6 +41,18 @@ class EnrollmentEnrollment(models.Model):
         ondelete='restrict',
         domain="[('is_graded', '=', True), ('score', '<', 50), \
                 ('score_id.student_id.enrollment_student_id', '=', student_id)]",
+    )
+
+    makeup_term_ids = fields.Many2many(
+        'enroll.term',
+        string='Terms with Failed Subjects',
+        compute='_compute_makeup_term_ids',
+    )
+
+    eligible_term_ids = fields.Many2many(
+        'enroll.term',
+        string='Eligible Enrolling Terms',
+        compute='_compute_eligible_term_ids',
     )
 
     school_student_id = fields.Many2one(
@@ -215,41 +226,145 @@ class EnrollmentEnrollment(models.Model):
             ], limit=1)
         return subject or self.env['enroll.subject']
 
+    def _get_term_for_score_line(self, line):
+        """Resolve the original enrollment term for a scored subject snapshot."""
+        if not line or not line.subject_id:
+            return self.env['enroll.term']
+        snapshot = line.subject_id
+        term = snapshot.enrollment_id.term_id if snapshot.enrollment_id else False
+        if not term and snapshot.term_name:
+            term = self.env['enroll.term'].search([
+                ('name', '=', snapshot.term_name),
+            ], limit=1)
+        return term or self.env['enroll.term']
+
+    def _get_student_makeup_terms(self):
+        """Terms in which this student has an unresolved failed subject."""
+        self.ensure_one()
+        if not self.student_id or not self.student_id.school_student_id:
+            return self.env['enroll.term']
+        school_student = self.env['school.student'].browse(
+            self.student_id.school_student_id
+        ).exists()
+        if not school_student:
+            return self.env['enroll.term']
+
+        failed_lines = school_student._get_unresolved_failed_lines()
+        selected_subject = self._get_makeup_subject() if self.failed_subject_line_id else self.env['enroll.subject']
+        terms = self.env['enroll.term']
+        for line in failed_lines:
+            term = self._get_term_for_score_line(line)
+            if not term:
+                continue
+            if selected_subject and term.year_level != selected_subject.year_level:
+                continue
+            terms |= term
+        return terms
+
+    @api.depends('student_id', 'student_id.school_student_id', 'is_makeup', 'failed_subject_line_id')
+    def _compute_makeup_term_ids(self):
+        for record in self:
+            record.makeup_term_ids = record._get_student_makeup_terms() if record.is_makeup else self.env['enroll.term']
+
+
+    @api.depends(
+        'student_id',
+        'student_id.year_level',
+        'student_id.enrollment_ids.term_id',
+        'student_id.enrollment_ids.term_id.start_date',
+        'student_id.enrollment_ids.term_id.end_date',
+        'student_id.enrollment_ids.status',
+        'student_id.enrollment_ids.is_makeup',
+    )
+    def _compute_eligible_term_ids(self):
+        for record in self:
+            record.eligible_term_ids = (
+                record._get_eligible_regular_terms(record.student_id)
+                if record.student_id and not record.is_makeup
+                else self.env['enroll.term']
+            )
+
+    def _get_eligible_regular_terms(self, student):
+        """Return active regular terms not already enrolled in and after the latest regular term."""
+        Term = self.env['enroll.term']
+        if not student or not student.exists():
+            return Term
+
+        today = fields.Date.context_today(self)
+        enrollment_domain = [
+            ('student_id', '=', student.id),
+            ('is_makeup', '=', False),
+            ('status', '!=', 'rejected'),
+            ('term_id', '!=', False),
+        ]
+        # When computing a form's own dropdown, don't let its current term
+        # exclude itself from the available choices.
+        current_id = self.id if len(self) == 1 and isinstance(self.id, int) else False
+        if current_id:
+            enrollment_domain.append(('id', '!=', current_id))
+        regular_enrollments = self.search(enrollment_domain)
+        taken_term_ids = set(regular_enrollments.mapped('term_id').ids)
+        dated_enrollments = regular_enrollments.filtered(
+            lambda enrollment: enrollment.term_id.start_date
+        )
+        latest_enrollment = max(
+            dated_enrollments,
+            key=lambda enrollment: (enrollment.term_id.start_date, enrollment.id),
+            default=False,
+        )
+
+        domain = [
+            ('active', '=', True),
+            ('year_level', '<=', student.year_level),
+            ('end_date', '>=', today),
+        ]
+        if latest_enrollment and latest_enrollment.term_id.end_date:
+            domain.append(('start_date', '>', latest_enrollment.term_id.end_date))
+
+        terms = Term.search(
+            domain,
+            order='start_date asc, year_level asc, semester asc, id asc',
+        )
+        return terms.filtered(lambda term: term.id not in taken_term_ids)
+
     @api.onchange('is_makeup', 'failed_subject_line_id', 'student_id')
     def _onchange_makeup_domains(self):
         self.ensure_one()
         subject = self._get_makeup_subject() if self.is_makeup else False
-        term_domain = [('active', '=', True)]
         class_domain = [('active', '=', True)]
         if subject:
-            term_domain.append(('year_level', '=', subject.year_level))
             class_domain.append(('year_level', '=', subject.year_level))
         elif self.term_year_level:
             class_domain.append(('year_level', '=', self.term_year_level))
+
+        if self.is_makeup:
+            terms = self._get_student_makeup_terms()
+            term_domain = [('id', 'in', terms.ids)]
+            if self.term_id and self.term_id.id not in terms.ids:
+                self.term_id = terms[:1] or False
+        else:
+            eligible_terms = (
+                self._get_eligible_regular_terms(self.student_id)
+                if self.student_id else self.env['enroll.term']
+            )
+            term_domain = [('id', 'in', eligible_terms.ids)]
         return {'domain': {'term_id': term_domain, 'class_id': class_domain}}
 
     def _set_makeup_term_domain(self):
         self.ensure_one()
-        subject = self._get_makeup_subject()
-        if subject:
-            return {'domain': {'term_id': [
-                ('active', '=', True), ('year_level', '=', subject.year_level),
-            ]}}
-        return {'domain': {'term_id': [('active', '=', True)]}}
+        terms = self._get_student_makeup_terms()
+        return {'domain': {'term_id': [('id', 'in', terms.ids)]}}
 
     def _set_default_makeup_term(self):
         self.ensure_one()
-        subject = self._get_makeup_subject()
-        if not subject:
+        if not self.is_makeup or not self.failed_subject_line_id:
             return
-        if self.term_id and self.term_id.year_level == subject.year_level:
-            return
-        terms = self.env['enroll.term'].search([
-            ('active', '=', True),
-            ('year_level', '=', subject.year_level),
-            ('end_date', '>=', fields.Date.context_today(self)),
-        ], order='start_date asc, id asc', limit=1)
-        self.term_id = terms[:1] or False
+        terms = self._get_student_makeup_terms()
+        original_term = self._get_term_for_score_line(self.failed_subject_line_id)
+        if original_term and original_term in terms:
+            self.term_id = original_term
+        elif self.term_id not in terms:
+            self.term_id = terms[:1] or False
 
     @api.constrains('student_id', 'term_id', 'is_makeup', 'failed_subject_line_id')
     def _check_duplicate_term(self):
@@ -385,14 +500,16 @@ class EnrollmentEnrollment(models.Model):
                             ('code', '=', failed_line.subject_code),
                             ('active', '=', True),
                         ], limit=1)
-                    if subject:
-                        term = self.env['enroll.term'].search([
-                            ('year_level', '=', subject.year_level),
-                            ('active', '=', True),
-                            ('end_date', '>=', fields.Date.context_today(self)),
-                        ], order='start_date asc, id asc', limit=1)
-                    else:
-                        term = False
+                    term = self.env['enroll.term']
+                    if failed_line:
+                        snapshot = failed_line.subject_id
+                        original_term = snapshot.enrollment_id.term_id if snapshot and snapshot.enrollment_id else False
+                        if not original_term and snapshot and snapshot.term_name:
+                            original_term = self.env['enroll.term'].search([
+                                ('name', '=', snapshot.term_name),
+                            ], limit=1)
+                        if original_term and (not subject or original_term.year_level == subject.year_level):
+                            term = original_term
                 elif student.exists():
                     term = self._get_next_term_for_student(student)
                 else:
@@ -749,60 +866,9 @@ class EnrollmentEnrollment(models.Model):
 
     @api.model
     def _get_next_term_for_student(self, student):
-        Term = self.env['enroll.term']
-
-        today = fields.Date.context_today(self)
-
-        last_enrollment = self.search(
-            [
-                ('student_id', '=', student.id),
-                ('status', '!=', 'rejected'),
-            ],
-            order='enrollment_date desc, id desc',
-            limit=1,
-        )
-
-        if last_enrollment:
-            current_year = student.year_level
-
-            next_term = Term.search(
-                [
-                    ('year_level', '=', current_year),
-                    (
-                        'start_date',
-                        '>',
-                        last_enrollment.term_id.end_date,
-                    ),
-                    ('active', '=', True),
-                ],
-                order='start_date asc',
-                limit=1,
-            )
-
-            if next_term:
-                return next_term
-
-        current_term = Term.get_current_term(
-            student.year_level
-        )
-
-        if current_term:
-            return current_term
-
-        next_term = Term.search(
-            [
-                ('year_level', '=', student.year_level),
-                ('start_date', '>', today),
-                ('active', '=', True),
-            ],
-            order='start_date asc',
-            limit=1,
-        )
-
-        if next_term:
-            return next_term
-
-        return False
+        """Return the first currently eligible regular-enrollment term."""
+        terms = self._get_eligible_regular_terms(student)
+        return terms[:1]
 
     def _prepare_subject_lines(self):
         self.ensure_one()

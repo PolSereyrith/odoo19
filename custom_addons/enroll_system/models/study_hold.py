@@ -22,17 +22,17 @@ class EnrollmentStudyHold(models.Model):
     )
 
     start_date = fields.Date(
-        string='Hold Start Date',
+        string='Start Date',
         required=True,
     )
 
     end_date = fields.Date(
-        string='Expected Return Date',
+        string='Return Date',
         required=True,
     )
 
     duration = fields.Integer(
-        string='Duration (Years)',
+        string='Duration',
         compute='_compute_duration',
         store=True,
     )

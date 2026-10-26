@@ -1,0 +1,35 @@
+/* Editable attendance selection badges with clear status colors. */
+.o_list_view .o_field_selection_badge.text-success button,
+.o_list_view .o_field_selection_badge.text-success .btn {
+    color: #166534 !important;
+    background-color: #dcfce7 !important;
+    border-color: #86efac !important;
+    border-radius: 999px !important;
+}
+.o_list_view .o_field_selection_badge.text-danger button,
+.o_list_view .o_field_selection_badge.text-danger .btn {
+    color: #991b1b !important;
+    background-color: #fee2e2 !important;
+    border-color: #fca5a5 !important;
+    border-radius: 999px !important;
+}
+.o_list_view .o_field_selection_badge.text-warning button,
+.o_list_view .o_field_selection_badge.text-warning .btn {
+    color: #92400e !important;
+    background-color: #fef3c7 !important;
+    border-color: #fcd34d !important;
+    border-radius: 999px !important;
+}
+.o_list_view .o_field_selection_badge.text-info button,
+.o_list_view .o_field_selection_badge.text-info .btn {
+    color: #075985 !important;
+    background-color: #e0f2fe !important;
+    border-color: #7dd3fc !important;
+    border-radius: 999px !important;
+}
+.o_list_view .o_field_selection_badge button,
+.o_list_view .o_field_selection_badge .btn {
+    padding: 0.2rem 0.65rem !important;
+    border-width: 1px !important;
+    font-weight: 600 !important;
+}
