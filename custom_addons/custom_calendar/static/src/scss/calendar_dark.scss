@@ -1,0 +1,216 @@
+/* Dark theme for the standalone custom calendar app. */
+
+.o_action_manager:has(.o_custom_calendar_dark),
+.o_custom_calendar_dark {
+    background: #1e1e23;
+    color: #f2f2f5;
+}
+
+.o_custom_calendar_dark .o_calendar_view,
+.o_custom_calendar_dark .o_calendar_renderer {
+    background-color: #242429;
+    color: #f2f2f5;
+}
+
+/* Calendar headers and day columns */
+.o_custom_calendar_dark .fc,
+.o_custom_calendar_dark .fc-theme-standard {
+    color: #f2f2f5;
+}
+
+.o_custom_calendar_dark .fc-theme-standard td,
+.o_custom_calendar_dark .fc-theme-standard th,
+.o_custom_calendar_dark .fc-theme-standard .fc-scrollgrid {
+    border-color: #393940;
+}
+
+.o_custom_calendar_dark .fc .fc-col-header-cell,
+.o_custom_calendar_dark .fc .fc-timegrid-axis,
+.o_custom_calendar_dark .fc .fc-timegrid-slot {
+    background: #25252b;
+}
+
+.o_custom_calendar_dark .fc .fc-daygrid-day,
+.o_custom_calendar_dark .fc .fc-timegrid-col {
+    background: #2d2d34;
+}
+
+.o_custom_calendar_dark .fc .fc-day-today {
+    background: rgba(125, 65, 145, 0.18) !important;
+}
+
+.o_custom_calendar_dark .fc .fc-button {
+    background: #34343c;
+    border-color: #484851;
+    color: #f2f2f5;
+    box-shadow: none;
+}
+
+.o_custom_calendar_dark .fc .fc-button:hover,
+.o_custom_calendar_dark .fc .fc-button-active {
+    background: #814078;
+    border-color: #99508d;
+}
+
+.o_custom_calendar_dark .fc .fc-event {
+    border-color: #8d4a80;
+    background: #754067;
+    color: #fff;
+}
+
+.o_custom_calendar_dark .fc .fc-daygrid-day-number,
+.o_custom_calendar_dark .fc .fc-col-header-cell-cushion {
+    color: #e8e8ee;
+}
+
+.o_custom_calendar_dark .fc .fc-timegrid-now-indicator-line {
+    border-color: #e53945;
+}
+
+.o_custom_calendar_dark .fc .fc-timegrid-now-indicator-arrow {
+    border-color: #e53945;
+}
+
+/* Form, list, and search surfaces */
+.o_custom_calendar_dark .o_list_table,
+.o_custom_calendar_dark .o_form_view,
+.o_custom_calendar_dark .o_control_panel {
+    background: #242429;
+    color: #f2f2f5;
+}
+
+.o_custom_calendar_dark .o_list_table th,
+.o_custom_calendar_dark .o_list_table td {
+    border-color: #393940;
+}
+/* Compact public-holiday list below the mini calendar. */
+.o_calendar_sidebar_container .o_custom_holiday_panel {
+    margin: 0.25rem 0.75rem 1rem;
+    padding: 0.85rem;
+    border: 1px solid var(--border-color, #dedee3);
+    border-radius: 0.75rem;
+    background: var(--body-bg, #fff);
+    color: var(--body-color, #34343a);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_panel_heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_count {
+    min-width: 1.5rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: #fce7f3;
+    color: #9d174d;
+    text-align: center;
+    font-size: 0.75rem;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_month {
+    margin-top: 0.15rem;
+    color: var(--text-muted, #777780);
+    font-size: 0.75rem;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    max-height: 14rem;
+    margin-top: 0.8rem;
+    overflow-y: auto;
+    padding-right: 0.15rem;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_date {
+    display: flex;
+    flex: 0 0 2.8rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.35rem 0.2rem;
+    border-radius: 0.55rem;
+    background: #fce7f3;
+    color: #9d174d;
+    line-height: 1.2;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_date span {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_date strong {
+    margin-top: 0.1rem;
+    font-size: 1.15rem;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_details {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_name {
+    overflow-wrap: anywhere;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_day {
+    margin-top: 0.15rem;
+    color: var(--text-muted, #777780);
+    font-size: 0.7rem;
+}
+
+.o_calendar_sidebar_container .o_custom_holiday_empty {
+    padding: 0.5rem 0;
+    color: var(--text-muted, #777780);
+    font-size: 0.8rem;
+}
+
+.o_custom_calendar_dark .o_calendar_sidebar_container .o_custom_holiday_panel {
+    border-color: #393940;
+    background: #242429;
+    color: #f2f2f5;
+}
+
+.o_custom_calendar_dark .o_calendar_sidebar_container .o_custom_holiday_month,
+.o_custom_calendar_dark .o_calendar_sidebar_container .o_custom_holiday_day,
+.o_custom_calendar_dark .o_calendar_sidebar_container .o_custom_holiday_empty {
+    color: #aaaab5;
+}
+
+
+/* Small indicator under mini-calendar dates that are public holidays. */
+.o_calendar_sidebar_container .o_datetime_picker .o_custom_public_holiday_date {
+    position: relative !important;
+}
+
+.o_calendar_sidebar_container .o_datetime_picker .o_custom_public_holiday_date::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0.12rem;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #d9468f;
+    transform: translateX(-50%);
+    pointer-events: none;
+}

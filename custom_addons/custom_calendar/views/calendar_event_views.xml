@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Main calendar: native Odoo day/week/month navigation -->
+    <record id="view_custom_calendar_event_calendar" model="ir.ui.view">
+        <field name="name">custom.calendar.event.calendar</field>
+        <field name="model">custom.calendar.event</field>
+        <field name="arch" type="xml">
+
+        <calendar
+            string="Calendar"
+            date_start="start_date"
+            color="category"
+            mode="week"
+            all_day="all_day"
+            event_open_popup="true"
+            quick_create="true">
+
+                <field name="name"/>
+                <field name="category"/>
+                <field name="location"/>
+                <field name="all_day"/>
+                <field name="is_public_holiday"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- List view -->
+    <record id="view_custom_calendar_event_list" model="ir.ui.view">
+        <field name="name">custom.calendar.event.list</field>
+        <field name="model">custom.calendar.event</field>
+        <field name="arch" type="xml">
+            <list string="Calendar Events"
+                  decoration-warning="is_public_holiday">
+                <field name="name"/>
+                <field name="start_date"/>
+                <field name="stop_date"/>
+                <field name="category"/>
+                <field name="location"/>
+                <field name="is_public_holiday"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Event form -->
+    <record id="view_custom_calendar_event_form" model="ir.ui.view">
+        <field name="name">custom.calendar.event.form</field>
+        <field name="model">custom.calendar.event</field>
+        <field name="arch" type="xml">
+            <form string="Calendar Event">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name"
+                                   placeholder="Event title"
+                                   readonly="is_public_holiday"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="start_date"/>
+                            <field name="stop_date"/>
+                            <field name="all_day"/>
+                            <field name="category"
+                                   readonly="is_public_holiday"/>
+                        </group>
+                        <group>
+                            <field name="location"
+                                   readonly="is_public_holiday"/>
+                            <field name="is_public_holiday"/>
+                            <field name="holiday_country"
+                                   invisible="not is_public_holiday"/>
+                            <field name="holiday_year"
+                                   invisible="not is_public_holiday"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <field name="description"
+                               placeholder="Event details..."/>
+                    </group>
+
+                    <group string="Synchronization Details"
+                           invisible="not is_public_holiday">
+                        <field name="holiday_external_id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Public holiday list and manual sync -->
+    <record id="view_custom_calendar_holiday_list" model="ir.ui.view">
+        <field name="name">custom.calendar.holiday.list</field>
+        <field name="model">custom.calendar.event</field>
+        <field name="arch" type="xml">
+            <list string="Cambodian Public Holidays"
+                  create="false"
+                  delete="false">
+                <header>
+                    <button name="action_sync_cambodian_holidays"
+                            type="object"
+                            string="Sync Holidays"
+                            class="oe_highlight"/>
+                </header>
+                <field name="name"/>
+                <field name="start_date"/>
+                <field name="holiday_year"/>
+                <field name="holiday_country"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Calendar action -->
+    <record id="action_custom_calendar" model="ir.actions.act_window">
+        <field name="name">Calendar</field>
+        <field name="res_model">custom.calendar.event</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="view_id" ref="view_custom_calendar_event_calendar"/>
+        <field name="domain">[('active', '=', True)]</field>
+        <field name="context">{'default_category': 'other'}</field>
+    </record>
+
+    <!-- Holiday action -->
+    <record id="action_custom_calendar_holidays" model="ir.actions.act_window">
+        <field name="name">Cambodian Public Holidays</field>
+        <field name="res_model">custom.calendar.event</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_custom_calendar_holiday_list"/>
+        <field name="domain">[('is_public_holiday', '=', True)]</field>
+        <field name="context">{'default_category': 'holiday'}</field>
+    </record>
+
+    <!-- App menu -->
+    <menuitem id="menu_custom_calendar_root"
+              name="Calendar"
+              sequence="30"
+              groups="base.group_user"/>
+
+    <menuitem id="menu_custom_calendar_events"
+              name="Events"
+              parent="menu_custom_calendar_root"
+              action="action_custom_calendar"
+              sequence="10"/>
+
+    <menuitem id="menu_custom_calendar_holidays"
+              name="Cambodian Public Holidays"
+              parent="menu_custom_calendar_root"
+              action="action_custom_calendar_holidays"
+              sequence="20"/>
+</odoo>

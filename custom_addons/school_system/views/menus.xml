@@ -56,19 +56,11 @@
     />
 
     <menuitem
-        id="menu_school_attendance"
-        name="Attendance"
-        parent="menu_school_root"
-        action="action_school_attendance"
-        sequence="50"
-    />
-
-    <menuitem
         id="menu_school_dashboard"
         name="Dashboard"
         parent="menu_school_root"
         action="action_school_dashboard"
-        sequence="55"
+        sequence="5     "
     />
 
 </odoo>

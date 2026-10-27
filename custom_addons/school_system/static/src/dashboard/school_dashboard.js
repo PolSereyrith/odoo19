@@ -550,7 +550,7 @@ class SchoolDashboard extends Component {
                     this.orm.searchRead(
                         "school.student.score.line",
                         [],
-                        ["score_id", "score"],
+                        ["score_id", "score", "subject_code", "is_makeup"],
                         {
                             limit: MAX_CHART_RECORDS,
                             order: "id asc",
@@ -598,11 +598,13 @@ class SchoolDashboard extends Component {
                 });
             }
 
-            // Accumulate all numeric subject scores per student.
-            const totalsByStudent = new Map();
+            // Keep one effective score per subject code per student.
+            // A makeup attempt replaces the regular attempt for the same subject,
+            // matching the effective-subject logic used by the Scores form.
+            const effectiveByStudent = new Map();
 
             for (const line of scoreLines) {
-                // Keep valid zero scores; ignore missing values.
+                // Keep valid zero scores; ignore missing or non-numeric values.
                 if (
                     line.score === false ||
                     line.score === null ||
@@ -613,47 +615,59 @@ class SchoolDashboard extends Component {
                 }
 
                 const score = Number(line.score);
-
                 if (!Number.isFinite(score)) {
                     continue;
                 }
 
                 const scoreRecordId = line.score_id?.[0];
-                const studentId = scoreOwnerById.get(
-                    scoreRecordId
-                );
-
+                const studentId = scoreOwnerById.get(scoreRecordId);
                 if (!studentId || !studentById.has(studentId)) {
                     continue;
                 }
 
-                if (!totalsByStudent.has(studentId)) {
-                    totalsByStudent.set(studentId, {
-                        total: 0,
-                        count: 0,
-                    });
+                const subjectCode = (line.subject_code || "").trim();
+                // Without a subject code, don't merge unrelated score lines.
+                const subjectKey = subjectCode || `line:${line.id}`;
+                if (!effectiveByStudent.has(studentId)) {
+                    effectiveByStudent.set(studentId, new Map());
                 }
 
-                const entry = totalsByStudent.get(studentId);
+                const subjects = effectiveByStudent.get(studentId);
+                const candidate = {
+                    score,
+                    isMakeup: line.is_makeup === true,
+                    lineId: line.id || 0,
+                };
+                const previous = subjects.get(subjectKey);
 
-                entry.total += score;
-                entry.count += 1;
+                // Prefer a makeup score over a regular score for the same
+                // subject; if both are the same type, use the newest line.
+                if (
+                    !previous ||
+                    (candidate.isMakeup && !previous.isMakeup) ||
+                    (candidate.isMakeup === previous.isMakeup &&
+                        candidate.lineId > previous.lineId)
+                ) {
+                    subjects.set(subjectKey, candidate);
+                }
             }
 
-            // Calculate each student's overall average.
+            // Average and subject count are both based on distinct subjects.
             const ranking = [];
-
-            for (const [studentId, totals] of totalsByStudent) {
-                if (!totals.count) {
+            for (const [studentId, subjects] of effectiveByStudent) {
+                if (!subjects.size) {
                     continue;
                 }
 
+                const total = Array.from(subjects.values()).reduce(
+                    (sum, item) => sum + item.score,
+                    0
+                );
                 const student = studentById.get(studentId);
-
                 ranking.push({
                     ...student,
-                    average: totals.total / totals.count,
-                    subjectCount: totals.count,
+                    average: total / subjects.size,
+                    subjectCount: subjects.size,
                 });
             }
 
