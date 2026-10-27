@@ -38,14 +38,25 @@ patch(CalendarController.prototype, {
                 panel.setAttribute("aria-live", "polite");
                 picker.insertAdjacentElement("afterend", panel);
             }
-            const monthLabel = picker.querySelector(".o_datetime_picker_header .o_header_part")?.textContent?.trim();
+            const header = picker.querySelector(".o_datetime_picker_header");
+            const headerText = header?.textContent?.replace(/\s+/g, " ").trim() || "";
+            // Odoo 19 markup can vary by build: prefer the known header part,
+            // then fall back to the complete picker header (e.g. "October 2026").
+            const monthLabel = this._extractHolidayMonthLabel(
+                headerText || picker.querySelector(".o_datetime_picker_header .o_header_part")?.textContent?.trim() || ""
+            );
             if (monthLabel && panel.dataset.monthLabel !== monthLabel) {
                 panel.dataset.monthLabel = monthLabel;
                 this._loadHolidaySidebarMonth(panel, monthLabel);
             }
             if (monthLabel && sidebar.dataset.holidayDotMonth !== monthLabel) {
-                sidebar.dataset.holidayDotMonth = monthLabel;
-                this._loadMiniCalendarHolidayDots(picker, monthLabel);
+                // Set only after the request has applied markers; otherwise a
+                // not-yet-rendered date grid could permanently skip this month.
+                this._loadMiniCalendarHolidayDots(picker, monthLabel).then((applied) => {
+                    if (applied && picker.isConnected) {
+                        sidebar.dataset.holidayDotMonth = monthLabel;
+                    }
+                });
             }
         };
 
@@ -57,10 +68,19 @@ patch(CalendarController.prototype, {
     },
 
 
+    _extractHolidayMonthLabel(text) {
+        const match = (text || "").match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/i);
+        if (match) {
+            const month = match[1][0].toUpperCase() + match[1].slice(1).toLowerCase();
+            return `${month} ${match[2]}`;
+        }
+        return null;
+    },
+
     async _loadMiniCalendarHolidayDots(picker, monthLabel) {
         const parsed = new Date(`${monthLabel} 1`);
         if (Number.isNaN(parsed.getTime())) {
-            return;
+            return false;
         }
         const year = parsed.getFullYear();
         const month = parsed.getMonth();
@@ -80,54 +100,36 @@ patch(CalendarController.prototype, {
                 { order: "start_date asc", limit: 100 }
             );
             if (!picker.isConnected) {
-                return;
+                return false;
             }
-            const holidayDates = new Set(holidays.map((holiday) => holiday.start_date.slice(0, 10)));
-            const dateCells = picker.querySelectorAll(
-                ".o_date_item, button, [role='button'], [data-date], [datetime]"
-            );
-            for (const cell of dateCells) {
+            const holidayDates = new Map(holidays.map((holiday) => [holiday.start_date.slice(0, 10), holiday.name]));
+            // Odoo 19 mini-calendar uses .o_date_item_cell with the day number
+            // inside a plain child <div>. Map cells to dates by their grid position;
+            // this also handles the previous/next month's spillover dates correctly.
+            const dateCells = Array.from(picker.querySelectorAll(".o_date_picker .o_date_item_cell"));
+            if (!dateCells.length) {
+                return false;
+            }
+            const firstOfMonth = new Date(year, month, 1);
+            const gridStart = new Date(year, month, 1 - firstOfMonth.getDay());
+            dateCells.forEach((cell, index) => {
                 cell.classList.remove("o_custom_public_holiday_date");
                 cell.removeAttribute("data-public-holiday-name");
-                const attrs = [
-                    cell.getAttribute("data-date"),
-                    cell.getAttribute("datetime"),
-                    cell.getAttribute("aria-label"),
-                    cell.getAttribute("title"),
-                ].filter(Boolean);
-                let isoDate = null;
-                for (const value of attrs) {
-                    const match = value.match(/(\d{4})-(\d{2})-(\d{2})/);
-                    if (match) {
-                        isoDate = `${match[1]}-${match[2]}-${match[3]}`;
-                        break;
-                    }
-                }
-                // Odoo versions that expose only the day number are handled for
-                // dates belonging to the displayed month; adjacent-month cells
-                // are left untouched unless they expose their full date.
-                if (!isoDate) {
-                    const dayText = cell.querySelector(".o_date_item_number, .o_day, span")?.textContent?.trim()
-                        || cell.textContent?.trim();
-                    const day = Number(dayText);
-                    const looksLikeDateCell = cell.matches(".o_date_item")
-                        || cell.classList.contains("o_date_item")
-                        || cell.closest(".o_date_item");
-                    if (looksLikeDateCell && Number.isInteger(day) && day >= 1 && day <= 31) {
-                        isoDate = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-                    }
-                }
-                if (isoDate && holidayDates.has(isoDate)) {
-                    const holiday = holidays.find((item) => item.start_date.slice(0, 10) === isoDate);
+                cell.removeAttribute("title");
+                const cellDate = new Date(gridStart);
+                cellDate.setDate(gridStart.getDate() + index);
+                const isoDate = `${cellDate.getFullYear()}-${String(cellDate.getMonth() + 1).padStart(2, "0")}-${String(cellDate.getDate()).padStart(2, "0")}`;
+                const holidayName = holidayDates.get(isoDate);
+                if (holidayName) {
                     cell.classList.add("o_custom_public_holiday_date");
-                    if (holiday?.name) {
-                        cell.setAttribute("data-public-holiday-name", holiday.name);
-                        cell.setAttribute("title", holiday.name);
-                    }
+                    cell.setAttribute("data-public-holiday-name", holidayName);
+                    cell.setAttribute("title", holidayName);
                 }
-            }
+            });
+            return true;
         } catch (error) {
             console.warn("Could not mark public holidays in the mini calendar", error);
+            return false;
         }
     },
     async _loadHolidaySidebarMonth(panel, monthLabel) {

@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 
 class SchoolClassroom(models.Model):
     _name = 'school.classroom'
@@ -35,22 +35,42 @@ class SchoolClassroom(models.Model):
         string='Attendance Records',
     )
 
-    # Separate relational fields ensure each notebook page has its own shift filter.
+    # Computed relations are used because a domain on a One2many widget may
+    # not reliably hide already-linked historical records in the embedded list.
     attendance_morning_ids = fields.One2many(
         'school.attendance', 'class_id',
         string='Morning Attendance',
-        domain=[('shift', '=', 'morning')],
+        compute='_compute_today_attendance',
     )
     attendance_afternoon_ids = fields.One2many(
         'school.attendance', 'class_id',
         string='Afternoon Attendance',
-        domain=[('shift', '=', 'afternoon')],
+        compute='_compute_today_attendance',
     )
     attendance_night_ids = fields.One2many(
         'school.attendance', 'class_id',
         string='Night Attendance',
-        domain=[('shift', '=', 'night')],
+        compute='_compute_today_attendance',
     )
+
+    @api.depends('attendance_ids.date', 'attendance_ids.shift')
+    def _compute_today_attendance(self):
+        Attendance = self.env['school.attendance']
+        today = fields.Date.context_today(self)
+        for classroom in self:
+            common_domain = [
+                ('class_id', '=', classroom.id),
+                ('date', '=', today),
+            ]
+            classroom.attendance_morning_ids = Attendance.search(
+                common_domain + [('shift', '=', 'morning')], order='student_id'
+            )
+            classroom.attendance_afternoon_ids = Attendance.search(
+                common_domain + [('shift', '=', 'afternoon')], order='student_id'
+            )
+            classroom.attendance_night_ids = Attendance.search(
+                common_domain + [('shift', '=', 'night')], order='student_id'
+            )
 
     capacity = fields.Integer(
         string='Capacity',

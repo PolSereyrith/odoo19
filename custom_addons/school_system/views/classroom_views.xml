@@ -34,8 +34,7 @@
                     <notebook>
                         <page string="Morning Shift">
                             <field name="attendance_morning_ids"
-                                   context="{'default_class_id': id, 'default_shift': 'morning'}"
-                                   domain="[('shift', '=', 'morning'), ('date', '=', context_today())]">
+                                   context="{'default_class_id': id, 'default_shift': 'morning'}">
                                 <list editable="bottom" default_order="date desc">
                                     <field name="date"/>
                                     <field name="student_id"
@@ -53,8 +52,7 @@
 
                         <page string="Afternoon Shift">
                             <field name="attendance_afternoon_ids"
-                                   context="{'default_class_id': id, 'default_shift': 'afternoon'}"
-                                   domain="[('shift', '=', 'afternoon'), ('date', '=', context_today())]">
+                                   context="{'default_class_id': id, 'default_shift': 'afternoon'}">
                                 <list editable="bottom" default_order="date desc">
                                     <field name="date"/>
                                     <field name="student_id"
@@ -72,8 +70,7 @@
 
                         <page string="Night Shift">
                             <field name="attendance_night_ids"
-                                   context="{'default_class_id': id, 'default_shift': 'night'}"
-                                   domain="[('shift', '=', 'night'), ('date', '=', context_today())]">
+                                   context="{'default_class_id': id, 'default_shift': 'night'}">
                                 <list editable="bottom" default_order="date desc">
                                     <field name="date"/>
                                     <field name="student_id"

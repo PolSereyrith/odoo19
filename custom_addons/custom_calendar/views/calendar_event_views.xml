@@ -145,7 +145,7 @@
               sequence="10"/>
 
     <menuitem id="menu_custom_calendar_holidays"
-              name="Cambodian Public Holidays"
+              name="Public Holidays"
               parent="menu_custom_calendar_root"
               action="action_custom_calendar_holidays"
               sequence="20"/>
