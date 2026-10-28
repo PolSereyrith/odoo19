@@ -30,6 +30,7 @@
         'views/class_schedule_views.xml',
         'views/enrollment_views.xml',
         'views/school_student_views.xml',
+        'views/school_student_academic_stage_views.xml',
         'views/study_hold_views.xml',
         'views/menus.xml',
     ],

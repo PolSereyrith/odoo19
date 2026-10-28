@@ -19,6 +19,13 @@ const MONTHS = [
 
 const MAX_CHART_RECORDS = 10000;
 
+const ATTENDANCE_META = [
+    { key: "present", label: "Present", color: "#16a34a" },
+    { key: "absent", label: "Absent", color: "#ef4444" },
+    { key: "late", label: "Late", color: "#f59e0b" },
+    { key: "excused", label: "Excused", color: "#6366f1" },
+];
+
 class SchoolDashboard extends Component {
     static template = "school_system.SchoolDashboard";
 
@@ -41,9 +48,14 @@ class SchoolDashboard extends Component {
             recentStudents: [],
 
             statusChart: [],
-            statusDonutStyle: "conic-gradient(#e5e7eb 0% 100%)",
+            statusPieStyle: "background: conic-gradient(#e5e7eb 0% 100%)",
             statusTotal: 0,
             statusChartError: null,
+
+            todayAttendanceDate: "",
+            todayAttendanceChart: [],
+            todayAttendanceTotal: 0,
+            todayAttendanceChartError: null,
 
             classroomChart: [],
             classroomChartError: null,
@@ -125,6 +137,7 @@ class SchoolDashboard extends Component {
 
         const chartTasks = [
             ["status", () => this.loadStatusChart()],
+            ["today attendance", () => this.loadTodayAttendanceChart()],
             ["classroom", () => this.loadClassroomChart()],
             ["monthly", () => this.loadMonthlyChart()],
             ["average score", () => this.loadAverageScoreChart()],
@@ -195,13 +208,67 @@ class SchoolDashboard extends Component {
             this.state.statusChart = chart;
             this.state.statusTotal = total;
 
-            this.state.statusDonutStyle = total
-                ? `conic-gradient(${segments.join(", ")})`
-                : "conic-gradient(#e5e7eb 0% 100%)";
+            this.state.statusPieStyle = total
+                ? `background: conic-gradient(${segments.join(", ")})`
+                : "background: conic-gradient(#e5e7eb 0% 100%)";
         } catch (error) {
             this.state.statusChartError =
                 "Unable to load student status data.";
 
+            throw error;
+        }
+    }
+
+    async loadTodayAttendanceChart() {
+        this.state.todayAttendanceChartError = null;
+
+        try {
+            // Build a local date string without converting through UTC,
+            // which could otherwise shift the date near midnight.
+            const now = new Date();
+            const today = [
+                now.getFullYear(),
+                String(now.getMonth() + 1).padStart(2, "0"),
+                String(now.getDate()).padStart(2, "0"),
+            ].join("-");
+
+            this.state.todayAttendanceDate = today;
+
+            // Count attendance rows rather than loading every record.
+            // Attendance is recorded per shift, so a makeup student can
+            // legitimately have one record in more than one shift today.
+            const counts = await Promise.all(
+                ATTENDANCE_META.map((item) =>
+                    this.orm.searchCount("school.attendance", [
+                        ["date", "=", today],
+                        ["status", "=", item.key],
+                    ])
+                )
+            );
+
+            const chart = ATTENDANCE_META.map((item, index) => ({
+                ...item,
+                count: counts[index],
+                barWidth: 0,
+            }));
+
+            const max = Math.max(1, ...chart.map((item) => item.count));
+
+            for (const item of chart) {
+                item.barWidth = item.count
+                    ? (item.count / max) * 100
+                    : 0;
+            }
+
+            this.state.todayAttendanceChart = chart;
+            this.state.todayAttendanceTotal = chart.reduce(
+                (sum, item) => sum + item.count,
+                0
+            );
+        } catch (error) {
+            console.error("Today's attendance chart loading failed:", error);
+            this.state.todayAttendanceChartError =
+                "Unable to load today's attendance data.";
             throw error;
         }
     }
@@ -729,6 +796,37 @@ class SchoolDashboard extends Component {
             "school.student",
             "Students on Hold",
             [["status", "=", "on_hold"]]
+        );
+    }
+
+    openTodayAttendance() {
+        const today = this.state.todayAttendanceDate;
+        return this.openRecords(
+            "school.attendance",
+            "Today's Attendance",
+            today ? [["date", "=", today]] : []
+        );
+    }
+
+    openAttendanceStatus(status) {
+        const today = this.state.todayAttendanceDate;
+        const domain = [["status", "=", status]];
+
+        if (today) {
+            domain.push(["date", "=", today]);
+        }
+
+        const labels = {
+            present: "Present",
+            absent: "Absent",
+            late: "Late",
+            excused: "Excused",
+        };
+
+        return this.openRecords(
+            "school.attendance",
+            `${labels[status] || status} Attendance Today`,
+            domain
         );
     }
 

@@ -399,6 +399,47 @@
         flex-wrap: wrap;
     }
 
+    /* Student Status uses a full pie; Grade Distribution remains a donut. */
+    .o_school_pie_layout {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        flex-wrap: wrap;
+    }
+
+    .o_school_pie_visual {
+        display: flex;
+        flex: 0 0 168px;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .o_school_pie {
+        flex: 0 0 168px;
+        width: 168px;
+        height: 168px;
+        border-radius: 50%;
+    }
+
+    .o_school_pie_total {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 5px;
+
+        strong {
+            font-size: 22px;
+            line-height: 1.2;
+        }
+
+        span {
+            color: #7c8494;
+            font-size: 12px;
+        }
+    }
+
     .o_school_donut {
         display: grid;
         flex: 0 0 168px;
@@ -521,6 +562,58 @@
         color: #4f46e5;
     }
 
+    .o_school_attendance_total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: -8px 0 20px;
+        padding: 12px 14px;
+        border: 1px solid var(--school-border, #e8ecf3);
+        border-radius: 10px;
+        background: var(--o-view-background-color, #fff);
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        span {
+            color: #7c8494;
+            font-size: 11px;
+        }
+
+        strong {
+            color: var(--school-ink, #202b45);
+            font-size: 23px;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .o_school_attendance_view_all {
+        padding: 5px 0;
+        border: 0;
+        color: var(--school-primary, #5146e5);
+        background: transparent;
+        font-size: 12px;
+        font-weight: 650;
+        white-space: nowrap;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .o_school_attendance_chart {
+        gap: 18px;
+    }
+
+    .o_school_attendance_bar_row {
+        grid-template-columns: 72px minmax(50px, 2fr) 32px;
+    }
+
     .o_school_line_chart {
         width: 100%;
 
@@ -570,11 +663,22 @@
             padding: 16px;
         }
 
-        .o_school_donut_layout {
+        .o_school_donut_layout,
+        .o_school_pie_layout {
             gap: 20px;
         }
 
         .o_school_donut {
+            flex-basis: 140px;
+            width: 140px;
+            height: 140px;
+        }
+
+        .o_school_pie_visual {
+            flex-basis: 140px;
+        }
+
+        .o_school_pie {
             flex-basis: 140px;
             width: 140px;
             height: 140px;

@@ -56,7 +56,6 @@
             <t t-else="">
                 <div class="o_school_section_heading mb-3">
                     <h2>Overview</h2>
-                    <span>School statistics</span>
                 </div>
 
                 <div class="o_school_charts">
@@ -76,12 +75,13 @@
                         </div>
 
                         <t t-else="">
-                            <div class="o_school_donut_layout">
-                                <div class="o_school_donut"
-                                     t-att-style="state.statusDonutStyle"
-                                     role="img"
-                                     t-att-aria-label="'Student status distribution: ' + state.statusTotal + ' students'">
-                                    <div class="o_school_donut_hole">
+                            <div class="o_school_pie_layout">
+                                <div class="o_school_pie_visual">
+                                    <div class="o_school_pie"
+                                         t-att-style="state.statusPieStyle"
+                                         role="img"
+                                         t-att-aria-label="'Student status distribution: ' + state.statusTotal + ' students'"/>
+                                    <div class="o_school_pie_total">
                                         <strong><t t-esc="state.statusTotal"/></strong>
                                         <span>Students</span>
                                     </div>
@@ -107,47 +107,65 @@
                         </t>
                     </section>
 
-                    <section class="o_school_chart_card">
+                    <section id="o_school_today_attendance_chart" class="o_school_chart_card">
                         <div class="o_school_chart_header">
                             <div>
-                                <h3>Students by Classroom</h3>
-                                <p>Students assigned to each classroom</p>
+                                <h3>Today's Attendance</h3>
+                                <p>
+                                    Present and absent counts for
+                                    <t t-esc="state.todayAttendanceDate || 'today'"/>
+                                </p>
                             </div>
-                            <span class="o_school_chart_icon">▥</span>
+                            <span class="o_school_chart_icon">✓</span>
                         </div>
 
-                        <div t-if="state.classroomChartError"
+                        <div t-if="state.todayAttendanceChartError"
                              class="o_school_chart_message">
-                            <t t-esc="state.classroomChartError"/>
+                            <t t-esc="state.todayAttendanceChartError"/>
                         </div>
 
-                        <div t-elif="!state.classroomChart.length"
-                             class="o_school_chart_empty">
-                            No classrooms found.
-                        </div>
-
-                        <div t-else="" class="o_school_classroom_chart">
-                            <t t-foreach="state.classroomChart"
-                               t-as="item"
-                               t-key="item.id">
+                        <t t-else="">
+                            <div class="o_school_attendance_total">
+                                <div>
+                                    <span>Total attendance records</span>
+                                    <strong><t t-esc="state.todayAttendanceTotal"/></strong>
+                                </div>
                                 <button type="button"
-                                        class="o_school_bar_row"
-                                        t-on-click="() => this.openClassroom(item.id)">
-                                    <span class="o_school_bar_name">
-                                        <t t-esc="item.name"/>
-                                    </span>
-
-                                    <span class="o_school_bar_track">
-                                        <span class="o_school_bar_fill"
-                                              t-att-style="'width:' + item.barHeight + '%'"/>
-                                    </span>
-
-                                    <strong class="o_school_bar_count">
-                                        <t t-esc="item.count"/>
-                                    </strong>
+                                        class="o_school_attendance_view_all"
+                                        t-on-click="openTodayAttendance">
+                                    View today's records
+                                    <i class="fa fa-arrow-right ms-1"/>
                                 </button>
-                            </t>
-                        </div>
+                            </div>
+
+                            <div t-if="!state.todayAttendanceTotal"
+                                 class="o_school_chart_empty">
+                                No attendance records have been created for today yet.
+                            </div>
+
+                            <div t-else="" class="o_school_classroom_chart o_school_attendance_chart">
+                                <t t-foreach="state.todayAttendanceChart"
+                                   t-as="item"
+                                   t-key="item.key">
+                                    <button type="button"
+                                            class="o_school_bar_row o_school_attendance_bar_row"
+                                            t-on-click="() => this.openAttendanceStatus(item.key)">
+                                        <span class="o_school_bar_name">
+                                            <t t-esc="item.label"/>
+                                        </span>
+
+                                        <span class="o_school_bar_track">
+                                            <span class="o_school_bar_fill"
+                                                  t-att-style="'width:' + item.barWidth + '%; background-color:' + item.color"/>
+                                        </span>
+
+                                        <strong class="o_school_bar_count">
+                                            <t t-esc="item.count"/>
+                                        </strong>
+                                    </button>
+                                </t>
+                            </div>
+                        </t>
                     </section>
 
                     <section class="o_school_chart_card o_school_chart_wide">
@@ -348,7 +366,6 @@
                     <div class="o_school_chart_header">
                         <div>
                             <h3>Average Score by Subject</h3>
-                            <p>Average score out of 100</p>
                         </div>
                         <span class="o_school_chart_icon">★</span>
                     </div>
@@ -384,54 +401,6 @@
                             </div>
                         </t>
                     </div>
-                </section>
-
-                <section class="o_school_chart_card">
-                    <div class="o_school_chart_header">
-                        <div>
-                            <h3>Grade Distribution</h3>
-                            <p>Recorded subject grades</p>
-                        </div>
-                        <span class="o_school_chart_icon">◎</span>
-                    </div>
-
-                    <div t-if="state.gradeChartError"
-                         class="o_school_chart_message">
-                        <t t-esc="state.gradeChartError"/>
-                    </div>
-
-                    <t t-else="">
-                        <div class="o_school_donut_layout">
-                            <div class="o_school_donut"
-                                 t-att-style="state.gradeDonutStyle"
-                                 role="img"
-                                 t-att-aria-label="'Grade distribution across ' + state.gradeTotal + ' graded score lines'">
-                                <div class="o_school_donut_hole">
-                                    <strong>
-                                        <t t-esc="state.gradeTotal"/>
-                                    </strong>
-                                    <span>Grades</span>
-                                </div>
-                            </div>
-
-                            <div class="o_school_chart_legend">
-                                <t t-foreach="state.gradeChart"
-                                   t-as="item"
-                                   t-key="item.key">
-                                    <div class="o_school_legend_item">
-                                        <span class="o_school_legend_dot"
-                                              t-att-style="'background-color:' + item.color"/>
-                                        <span class="o_school_legend_label">
-                                            <t t-esc="item.label"/>
-                                        </span>
-                                        <strong>
-                                            <t t-esc="item.count"/>
-                                        </strong>
-                                    </div>
-                                </t>
-                            </div>
-                        </div>
-                    </t>
                 </section>
 
                 <div class="school-student-ranking card mt-4">

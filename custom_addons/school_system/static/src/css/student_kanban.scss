@@ -1,0 +1,18 @@
+/* Student card layout inspired by Odoo's employee directory. */
+.o_school_student_kanban .o_kanban_record { padding: 0 !important; overflow: hidden; border-radius: 10px; }
+.o_school_student_card { min-height: 174px; width: 100%; overflow: hidden; }
+.o_school_student_photo { flex: 0 0 118px; width: 118px; min-height: 174px; background: var(--o-view-background-color, #e8e8e8); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.o_school_student_photo img { width:100%; height:100%; min-height:174px; object-fit:cover; position:absolute; }
+.o_school_student_photo { position:relative; }
+.o_school_student_initial { font-size:64px; font-weight:300; color:#fff; background:#6c9fbd; width:100%; height:100%; min-height:174px; display:flex; align-items:center; justify-content:center; }
+.o_school_student_details { padding:14px 13px 12px; min-width:0; }
+.o_school_student_name { font-size:16px; font-weight:600; line-height:1.3; overflow-wrap:anywhere; }
+.o_school_student_id { color:var(--o-brand-primary, #71639e); font-weight:600; margin:5px 0; }
+.o_school_student_line { margin-top:4px; font-size:13px; overflow-wrap:anywhere; }
+.o_school_student_line .fa, .o_school_student_id .fa { color:var(--o-brand-primary, #71639e); width:14px; }
+.o_school_student_status { font-size:11px; padding:2px 7px; border:1px solid currentColor; border-radius:12px; white-space:nowrap; margin-left:6px; }
+.o_school_student_status.status_active { color:#198754; }
+.o_school_student_status.status_on_hold { color:#d08b27; }
+.o_school_student_status.status_graduated { color:#0d9aa8; }
+.o_school_student_status.status_withdrawn { color:#dc3545; }
+@media (max-width: 1200px) { .o_school_student_photo { flex-basis:95px; width:95px; } .o_school_student_details { padding:10px; } }

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_school_student_kanban_academic_stage" model="ir.ui.view">
+        <field name="name">school.student.kanban.academic.stage</field>
+        <field name="model">school.student</field>
+        <field name="inherit_id" ref="school_system.view_school_student_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="inside">
+                <field name="academic_stage_display"/>
+            </xpath>
+            <xpath expr="//t[@t-name='card']//div[@t-if='record.teacher_id.value']" position="replace">
+                <div t-if="record.academic_stage_display.value" class="o_school_student_line">
+                    <i class="fa fa-graduation-cap me-2"/>
+                    <span t-esc="record.academic_stage_display.value"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_school_student_form_academic_stage" model="ir.ui.view">
+        <field name="name">school.student.form.academic.stage</field>
+        <field name="model">school.student</field>
+        <field name="inherit_id" ref="school_system.view_school_student_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[field[@name='class_id'] and field[@name='teacher_id']]" position="attributes">
+                <attribute name="string">School Information</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='class_id'] and field[@name='teacher_id']]" position="inside">
+                <field name="academic_stage_display" string="Academic Stage" readonly="1"/>
+                <field name="enrollment_date" string="Enrollment Date" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

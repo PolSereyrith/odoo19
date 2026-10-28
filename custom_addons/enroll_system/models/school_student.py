@@ -7,6 +7,49 @@ from odoo.exceptions import UserError
 class SchoolStudent(models.Model):
     _inherit = 'school.student'
 
+    academic_stage_display = fields.Char(
+        string='Academic Stage',
+        compute='_compute_current_enrollment_summary',
+    )
+    enrollment_date = fields.Date(
+        string='Enrollment Date',
+        compute='_compute_current_enrollment_summary',
+    )
+
+    @api.depends(
+        'enrollment_history_ids.status',
+        'enrollment_history_ids.is_makeup',
+        'enrollment_history_ids.enrollment_date',
+        'enrollment_history_ids.term_id',
+        'enrollment_history_ids.term_id.stage_display',
+    )
+    def _compute_current_enrollment_summary(self):
+        for student in self:
+            enrollments = student.enrollment_history_ids.filtered(
+                lambda enrollment: (
+                    enrollment.term_id
+                    and not enrollment.is_makeup
+                    and enrollment.status in ('enrolled', 'completed')
+                )
+            )
+            if not enrollments:
+                enrollments = student.enrollment_history_ids.filtered(
+                    lambda enrollment: (
+                        enrollment.term_id
+                        and not enrollment.is_makeup
+                        and enrollment.status not in ('draft', 'rejected')
+                    )
+                )
+            latest = enrollments.sorted(
+                key=lambda enrollment: (
+                    enrollment.enrollment_date or date.min,
+                    enrollment.id,
+                ),
+                reverse=True,
+            )[:1]
+            student.academic_stage_display = latest.term_id.stage_display if latest else False
+            student.enrollment_date = latest.enrollment_date if latest else False
+
     enrollment_history_ids = fields.One2many(
         'enroll.enrollment', 'school_student_id', string='Class Enrollments',
     )

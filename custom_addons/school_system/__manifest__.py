@@ -1,6 +1,6 @@
 {
     'name': 'School System',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.5.0',
     'category': 'Education',
     'summary': 'School student and classroom management',
     'description': """
@@ -34,6 +34,7 @@
             'school_system/static/src/dashboard/school_dashboard.xml',
             'school_system/static/src/dashboard/school_dashboard.scss',
             'school_system/static/src/css/attendance_status.scss',
+            'school_system/static/src/css/student_kanban.scss',
         ],
     },
     'installable': True,

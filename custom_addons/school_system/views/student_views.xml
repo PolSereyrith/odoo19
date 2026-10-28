@@ -18,7 +18,75 @@
         </field>
     </record>
 
-        <record id="view_school_student_form" model="ir.ui.view">
+        <record id="view_school_student_search" model="ir.ui.view">
+        <field name="name">school.student.search</field>
+        <field name="model">school.student</field>
+        <field name="arch" type="xml">
+            <search string="Students">
+                <field name="student_id" string="Student ID"/>
+                <field name="name" string="Name"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <filter name="active_students" string="Active" domain="[('status', '=', 'active')]"/>
+                <filter name="on_hold_students" string="On Hold" domain="[('status', '=', 'on_hold')]"/>
+                <filter name="graduated_students" string="Graduated" domain="[('status', '=', 'graduated')]"/>
+                <filter name="withdrawn_students" string="Withdrawn" domain="[('status', '=', 'withdrawn')]"/>
+                <searchpanel>
+                    <field name="class_id" string="Class" select="multi" enable_counters="1"/>
+                    <field name="status" string="Status" select="multi" enable_counters="1"/>
+                    <field name="gender" string="Gender" select="multi" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_school_student_kanban" model="ir.ui.view">
+        <field name="name">school.student.kanban</field>
+        <field name="model">school.student</field>
+        <field name="arch" type="xml">
+            <kanban default_order="student_id" class="o_school_student_kanban" create="0">
+                <field name="id"/>
+                <field name="student_id"/>
+                <field name="name"/>
+                <field name="image_1920"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="class_id"/>
+                <field name="teacher_id"/>
+                <field name="status"/>
+                <field name="date_of_birth"/>
+                <field name="gender"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="o_school_student_card d-flex flex-row h-100">
+                            <div class="o_school_student_photo">
+                                <t t-if="record.image_1920.raw_value">
+                                    <img t-att-src="'/web/image/school.student/' + record.id.raw_value + '/image_1920'" t-att-alt="record.name.value or 'Student'" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;"/>
+                                </t>
+                                <t t-else="">
+                                    <div class="o_school_student_initial" t-esc="(record.name.value or '?').slice(0, 1).toUpperCase()"/>
+                                </t>
+                            </div>
+                            <div class="o_school_student_details flex-grow-1">
+                                <div class="o_school_student_top d-flex justify-content-between align-items-start">
+                                    <div class="o_school_student_name" t-esc="record.name.value or 'Unnamed student'"/>
+                                    <span t-attf-class="o_school_student_status status_{{ record.status.raw_value or 'active' }}" t-esc="record.status.value or 'Active'"/>
+                                </div>
+                                <div class="o_school_student_id"><i class="fa fa-id-card me-2"/><span t-esc="record.student_id.value or '-'"/></div>
+                                <div t-if="record.teacher_id.value" class="o_school_student_line"><i class="fa fa-user me-2"/><span t-esc="record.teacher_id.value"/></div>
+                                <div t-if="record.class_id.value" class="o_school_student_line"><i class="fa fa-users me-2"/><span t-esc="record.class_id.value"/></div>
+                                <div t-if="record.email.value" class="o_school_student_line"><i class="fa fa-envelope me-2"/><span t-esc="record.email.value"/></div>
+                                <div t-if="record.phone.value" class="o_school_student_line"><i class="fa fa-phone me-2"/><span t-esc="record.phone.value"/></div>
+                                <div t-if="record.date_of_birth.value" class="o_school_student_line"><i class="fa fa-calendar me-2"/><span t-esc="record.date_of_birth.value"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_school_student_form" model="ir.ui.view">
         <field name="name">school.student.form</field>
         <field name="model">school.student</field>
         <field name="arch" type="xml">
@@ -110,7 +178,8 @@
     <record id="action_school_student" model="ir.actions.act_window">
         <field name="name">Students</field>
         <field name="res_model">school.student</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_school_student_search"/>
     </record>
 
 </odoo>
