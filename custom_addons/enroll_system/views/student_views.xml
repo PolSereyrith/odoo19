@@ -39,11 +39,12 @@
                         </group>
 
                         <group string="Student Photo">
+                            <field name="image_128" invisible="1"/>
                             <field name="image_1920"
                                    widget="image"
                                    nolabel="1"
                                    class="oe_avatar"
-                                   options="{'preview_image': 'image_1920'}"/>
+                                   options="{'preview_image': 'image_128'}"/>
                         </group>
                     </group>
 

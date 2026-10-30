@@ -1,6 +1,6 @@
 {
     'name': 'Enrollment System',
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.5.0',
     'category': 'Education',
     'summary': 'Student enrollment and academic management',
     'description': """

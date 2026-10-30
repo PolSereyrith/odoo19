@@ -35,25 +35,18 @@
         id="menu_school_scores"
         name="Scores"
         parent="menu_school_root"
+        action="action_school_all_scores"
         sequence="40"
     />
 
-    
-    <menuitem
-        id="menu_school_student_scores"
-        name="Scores"
-        parent="menu_school_scores"
-        action="action_school_student_score"
-        sequence="10"
-    />
+    <!-- Retire the former separate Scores and Makeup submenu entries. -->
+    <record id="menu_school_student_scores" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
 
-    <menuitem
-        id="menu_school_makeup_subjects"
-        name="Makeup"
-        parent="menu_school_scores"
-        action="action_school_makeup_subject_scores"
-        sequence="20"
-    />
+    <record id="menu_school_makeup_subjects" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
 
     <menuitem
         id="menu_school_dashboard"

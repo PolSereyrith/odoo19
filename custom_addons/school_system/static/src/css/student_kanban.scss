@@ -16,3 +16,165 @@
 .o_school_student_status.status_graduated { color:#0d9aa8; }
 .o_school_student_status.status_withdrawn { color:#dc3545; }
 @media (max-width: 1200px) { .o_school_student_photo { flex-basis:95px; width:95px; } .o_school_student_details { padding:10px; } }
+
+
+/* Classroom cards follow the same compact directory style as Student cards. */
+.o_school_classroom_kanban .o_kanban_record {
+    padding: 0 !important;
+    overflow: hidden;
+    border-radius: 10px;
+}
+.o_school_classroom_card {
+    min-height: 174px;
+    width: 100%;
+    overflow: hidden;
+}
+.o_school_classroom_mark {
+    flex: 0 0 118px;
+    width: 118px;
+    min-height: 174px;
+    background: linear-gradient(145deg, var(--o-brand-primary, #71639e), #51466f);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 12px 6px;
+}
+.o_school_classroom_initial {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 1px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.o_school_classroom_mark_count {
+    font-size: 13px;
+    font-weight: 600;
+    opacity: .95;
+}
+.o_school_classroom_details {
+    padding: 14px 13px 12px;
+    min-width: 0;
+}
+.o_school_classroom_name {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.o_school_classroom_code {
+    color: var(--o-brand-primary, #71639e);
+    font-weight: 600;
+    margin: 6px 0;
+}
+.o_school_classroom_line {
+    margin-top: 5px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.o_school_classroom_line .fa,
+.o_school_classroom_code .fa {
+    color: var(--o-brand-primary, #71639e);
+    width: 14px;
+}
+.o_school_classroom_status {
+    font-size: 11px;
+    padding: 2px 7px;
+    border: 1px solid currentColor;
+    border-radius: 12px;
+    white-space: nowrap;
+    margin-left: 6px;
+}
+.o_school_classroom_status.status_active { color: #198754; }
+.o_school_classroom_status.status_inactive { color: #dc3545; }
+@media (max-width: 1200px) {
+    .o_school_classroom_mark { flex-basis: 95px; width: 95px; }
+    .o_school_classroom_details { padding: 10px; }
+    .o_school_classroom_initial { font-size: 28px; }
+}
+
+
+/* Teacher directory cards: match the Student directory layout. */
+.o_school_teacher_kanban .o_kanban_record {
+    padding: 0 !important;
+    overflow: hidden;
+    border-radius: 10px;
+}
+.o_school_teacher_card {
+    min-height: 174px;
+    width: 100%;
+    overflow: hidden;
+}
+.o_school_teacher_photo {
+    position: relative;
+    flex: 0 0 118px;
+    width: 118px;
+    min-height: 174px;
+    background: var(--o-view-background-color, #e8e8e8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.o_school_teacher_photo img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    min-height: 174px;
+    object-fit: cover;
+}
+.o_school_teacher_initial {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 174px;
+    height: 100%;
+    color: #fff;
+    background: #6c9fbd;
+    font-size: 64px;
+    font-weight: 300;
+}
+.o_school_teacher_details {
+    min-width: 0;
+    padding: 14px 13px 12px;
+}
+.o_school_teacher_name {
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.o_school_teacher_id {
+    margin: 5px 0;
+    color: var(--o-brand-primary, #71639e);
+    font-weight: 600;
+}
+.o_school_teacher_line {
+    margin-top: 4px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.o_school_teacher_line .fa,
+.o_school_teacher_id .fa {
+    width: 14px;
+    color: var(--o-brand-primary, #71639e);
+}
+.o_school_teacher_status {
+    margin-left: 6px;
+    padding: 2px 7px;
+    border: 1px solid currentColor;
+    border-radius: 12px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+.o_school_teacher_status.status_active { color: #198754; }
+.o_school_teacher_status.status_inactive { color: #dc3545; }
+@media (max-width: 1200px) {
+    .o_school_teacher_photo { flex-basis: 95px; width: 95px; }
+    .o_school_teacher_details { padding: 10px; }
+}

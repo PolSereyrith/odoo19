@@ -48,7 +48,8 @@
                 <field name="id"/>
                 <field name="student_id"/>
                 <field name="name"/>
-                <field name="image_1920"/>
+                <field name="image_128"/>
+                <field name="write_date"/>
                 <field name="phone"/>
                 <field name="email"/>
                 <field name="class_id"/>
@@ -60,8 +61,8 @@
                     <t t-name="card">
                         <div class="o_school_student_card d-flex flex-row h-100">
                             <div class="o_school_student_photo">
-                                <t t-if="record.image_1920.raw_value">
-                                    <img t-att-src="'/web/image/school.student/' + record.id.raw_value + '/image_1920'" t-att-alt="record.name.value or 'Student'" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;"/>
+                                <t t-if="record.image_128.raw_value">
+                                    <img t-att-src="'/web/image/school.student/' + record.id.raw_value + '/image_128?unique=' + (record.write_date.raw_value || '')" t-att-alt="record.name.value or 'Student'" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;"/>
                                 </t>
                                 <t t-else="">
                                     <div class="o_school_student_initial" t-esc="(record.name.value or '?').slice(0, 1).toUpperCase()"/>
@@ -98,16 +99,24 @@
                         string="Print Transcript"
                         class="btn-primary"
                     />
+                    <button
+                        name="action_view_transcript_pdf"
+                        type="object"
+                        string="View PDF"
+                        class="btn-secondary"
+                    />
                 </header>
                 <sheet>
 
                     <group string="Student Photo">
+                        <field name="image_128" invisible="1"/>
+                        <field name="write_date" invisible="1"/>
                         <field
                             name="image_1920"
                             widget="image"
                             nolabel="1"
                             class="oe_avatar"
-                            options="{'preview_image': 'image_1920'}"
+                            options="{'preview_image': 'image_128'}"
                         />
                     </group>
 

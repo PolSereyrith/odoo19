@@ -116,4 +116,65 @@
         <field name="domain">[('subject_id.is_makeup', '=', True)]</field>
     </record>
 
+
+    <!-- Unified score register: includes regular and makeup attempts. -->
+    <record id="view_school_student_score_line_combined_search" model="ir.ui.view">
+        <field name="name">school.student.score.line.combined.search</field>
+        <field name="model">school.student.score.line</field>
+        <field name="arch" type="xml">
+            <search string="Scores">
+                <field name="student_id"/>
+                <field name="student_id_number"/>
+                <field name="subject_code"/>
+                <field name="subject_name"/>
+                <field name="term_name"/>
+                <separator/>
+                <filter name="regular_scores" string="Regular" domain="[('attempt_type', '=', 'regular')]"/>
+                <filter name="makeup_scores" string="Makeup" domain="[('attempt_type', '=', 'makeup')]"/>
+                <separator/>
+                <filter name="finalized_scores" string="Finalized" domain="[('is_graded', '=', True)]"/>
+                <filter name="pending_scores" string="Pending" domain="[('is_graded', '=', False)]"/>
+                <group>
+                    <filter name="group_by_student" string="Student" context="{'group_by': 'student_id'}"/>
+                    <filter name="group_by_term" string="Academic Term" context="{'group_by': 'term_name'}"/>
+                    <filter name="group_by_attempt_type" string="Attempt Type" context="{'group_by': 'attempt_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_school_student_score_line_combined_list" model="ir.ui.view">
+        <field name="name">school.student.score.line.combined.list</field>
+        <field name="model">school.student.score.line</field>
+        <field name="arch" type="xml">
+            <list string="Scores" editable="bottom" create="0" delete="0" default_order="term_name, subject_code" decoration-muted="not is_graded">
+                <!-- Students are shown once in the default group header. -->
+                <field name="student_id_number" optional="hide" readonly="1"/>
+                <field name="subject_code" readonly="1"/>
+                <field name="subject_name" readonly="1"/>
+                <field name="term_name" readonly="1"/>
+                <field name="score"/>
+                <field name="grade" widget="badge" readonly="1"
+                       decoration-success="grade in ['A', 'B']"
+                       decoration-info="grade == 'C'"
+                       decoration-warning="grade == 'D'"
+                       decoration-danger="grade == 'F'"/>
+                <field name="attempt_type" widget="badge" readonly="1"
+                       decoration-success="attempt_type == 'regular'"
+                       decoration-warning="attempt_type == 'makeup'"/>
+                <field name="is_graded" string="Finalized"/>
+                <field name="remarks" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_school_all_scores" model="ir.actions.act_window">
+        <field name="name">Scores</field>
+        <field name="res_model">school.student.score.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_school_student_score_line_combined_list"/>
+        <field name="search_view_id" ref="view_school_student_score_line_combined_search"/>
+        <field name="context">{'search_default_group_by_student': 1}</field>
+    </record>
+
 </odoo>

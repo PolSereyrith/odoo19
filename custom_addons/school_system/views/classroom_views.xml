@@ -9,9 +9,80 @@
                 <field name="code"/>
                 <field name="name"/>
                 <field name="teacher_id"/>
+                <field name="student_count" string="Students"/>
                 <field name="capacity"/>
                 <field name="active"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_school_classroom_search" model="ir.ui.view">
+        <field name="name">school.classroom.search</field>
+        <field name="model">school.classroom</field>
+        <field name="arch" type="xml">
+            <search string="Classrooms">
+                <field name="code" string="Class Code"/>
+                <field name="name" string="Class Name"/>
+                <field name="teacher_id" string="Teacher"/>
+                <filter name="active_classrooms" string="Active" domain="[('active', '=', True)]"/>
+                <filter name="inactive_classrooms" string="Inactive" domain="[('active', '=', False)]"/>
+                <searchpanel>
+                    <field name="teacher_id" string="Teacher" select="multi" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_school_classroom_kanban" model="ir.ui.view">
+        <field name="name">school.classroom.kanban</field>
+        <field name="model">school.classroom</field>
+        <field name="arch" type="xml">
+            <kanban default_order="name" class="o_school_classroom_kanban">
+                <field name="id"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="teacher_id"/>
+                <field name="student_count"/>
+                <field name="capacity"/>
+                <field name="active"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="o_school_classroom_card d-flex flex-row h-100">
+                            <div class="o_school_classroom_mark">
+                                <div class="o_school_classroom_initial"
+                                     t-esc="(record.code.value or record.name.value or '?').slice(0, 2).toUpperCase()"/>
+                                <div class="o_school_classroom_mark_count">
+                                    <i class="fa fa-users me-1"/>
+                                    <t t-esc="record.student_count.value or 0"/>
+                                </div>
+                            </div>
+                            <div class="o_school_classroom_details flex-grow-1">
+                                <div class="o_school_classroom_top d-flex justify-content-between align-items-start">
+                                    <div class="o_school_classroom_name" t-esc="record.name.value or 'Unnamed classroom'"/>
+                                    <span t-if="record.active.raw_value" class="o_school_classroom_status status_active">Active</span>
+                                    <span t-else="" class="o_school_classroom_status status_inactive">Inactive</span>
+                                </div>
+                                <div class="o_school_classroom_code">
+                                    <i class="fa fa-hashtag me-2"/>
+                                    <span t-esc="record.code.value or '-'"/>
+                                </div>
+                                <div t-if="record.teacher_id.value" class="o_school_classroom_line">
+                                    <i class="fa fa-user me-2"/>
+                                    <span t-esc="record.teacher_id.value"/>
+                                </div>
+                                <div class="o_school_classroom_line">
+                                    <i class="fa fa-users me-2"/>
+                                    <span>
+                                        <t t-esc="record.student_count.value or 0"/> students
+                                        <span class="text-muted">/</span>
+                                        <t t-esc="record.capacity.value or 0"/> capacity
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
         </field>
     </record>
 
@@ -98,7 +169,8 @@
     <record id="action_school_classroom" model="ir.actions.act_window">
         <field name="name">Classrooms</field>
         <field name="res_model">school.classroom</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_school_classroom_search"/>
     </record>
 
 </odoo>

@@ -59,7 +59,7 @@ class EnrollmentSubjectLine(models.Model):
     @api.constrains('subject_id', 'schedule_slot_id')
     def _check_schedule_period(self):
         for line in self:
-            if not line.schedule_slot_id:
+            if not line.subject_id or not line.schedule_slot_id:
                 continue
 
             if any(
@@ -74,7 +74,7 @@ class EnrollmentSubjectLine(models.Model):
                     raise ValidationError(
                         'The selected timetable slot must belong to the selected class.'
                     )
-                if slot.shift != line.enrollment_id:
+                if slot.shift != line.enrollment_id.shift:
                     raise ValidationError(
                         'The selected timetable slot must match the enrollment shift.'
                     )

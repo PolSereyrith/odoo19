@@ -2,6 +2,7 @@ from odoo import api, fields, models
 
 class SchoolTeacher(models.Model):
     _name = 'school.teacher'
+    _inherit = ['image.mixin']
     _description = 'School Teacher'
     _rec_name = 'name'
     _order = 'name'
@@ -45,6 +46,16 @@ class SchoolTeacher(models.Model):
         'teacher_id',
         string='Students',
     )
+
+    student_count = fields.Integer(
+        string='Assigned Students',
+        compute='_compute_student_count',
+    )
+
+    @api.depends('student_ids')
+    def _compute_student_count(self):
+        for teacher in self:
+            teacher.student_count = len(teacher.student_ids)
 
     @api.model_create_multi
     def create(self, vals_list):

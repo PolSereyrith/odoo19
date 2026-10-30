@@ -99,11 +99,51 @@ class SchoolStudentScoreLine(models.Model):
         readonly=True,
     )
 
-    is_makeup = fields.Boolean(string='Makeup Subject', related='subject_id.is_makeup', readonly=True)
+    student_id = fields.Many2one(
+        'school.student',
+        string='Student',
+        related='score_id.student_id',
+        store=True,
+        readonly=True,
+        index=True,
+    )
+
+    student_id_number = fields.Char(
+        string='Student ID',
+        related='score_id.student_id_number',
+        store=True,
+        readonly=True,
+        index=True,
+    )
+
+    is_makeup = fields.Boolean(
+        string='Makeup Subject',
+        related='subject_id.is_makeup',
+        readonly=True,
+        index=True,
+    )
+
+    attempt_type = fields.Selection(
+        [
+            ('regular', 'Regular'),
+            ('makeup', 'Makeup'),
+        ],
+        string='Attempt Type',
+        compute='_compute_attempt_type',
+        store=True,
+        index=True,
+    )
+
+    @api.depends('subject_id.is_makeup')
+    def _compute_attempt_type(self):
+        for record in self:
+            record.attempt_type = 'makeup' if record.is_makeup else 'regular'
 
     term_name = fields.Char(
         string='Academic Term',
         related='subject_id.term_name',
+        store=True,
+        index=True,
         readonly=True,
     )
 

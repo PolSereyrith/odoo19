@@ -2,6 +2,7 @@ from odoo import api, fields, models
 
 class EnrollmentStudent(models.Model):
     _name = 'enroll.student'
+    _inherit = ['image.mixin']
     _description = 'Registered Student'
     _rec_name = 'name'
     _order = 'student_id'
@@ -30,12 +31,6 @@ class EnrollmentStudent(models.Model):
         string='School Student Record ID',
         readonly=True,
         copy=False,
-    )
-
-    image_1920 = fields.Image(
-        string='Student Image',
-        max_width=1920,
-        max_height=1920,
     )
 
     first_name = fields.Char(
@@ -143,7 +138,7 @@ class EnrollmentStudent(models.Model):
                 'phone': student.phone,
                 'email': student.email,
                 'address': student.address,
-                'image_1920': student.image_1920,
+                'image_1920': student.with_context(bin_size=False).image_1920,
                 'enrollment_student_id': student.id,
             }
 
@@ -226,5 +221,26 @@ class EnrollmentStudent(models.Model):
 
         if 'status' in vals:
             self._sync_school_student_status()
+
+        # Keep the School System copy synchronized when the enrollment
+        # student's photo is changed after the school record was created.
+        if 'image_1920' in vals:
+            for student in self:
+                if not student.school_student_id:
+                    continue
+
+                school_student = self.env['school.student'].browse(
+                    student.school_student_id
+                ).exists()
+
+                if school_student:
+                    school_student.with_context(
+                        from_enrollment_system=True,
+                        bin_size=False,
+                    ).write({
+                        'image_1920': student.with_context(
+                            bin_size=False
+                        ).image_1920 or False,
+                    })
 
         return result

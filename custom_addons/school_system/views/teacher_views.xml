@@ -5,13 +5,102 @@
         <field name="name">school.teacher.list</field>
         <field name="model">school.teacher</field>
         <field name="arch" type="xml">
-            <list default_order="employee_id asc">
+            <list default_order="name asc">
                 <field name="employee_id" readonly="1"/>
                 <field name="name"/>
+                <field name="subject" string="Specialization"/>
                 <field name="phone"/>
                 <field name="email"/>
+                <field name="student_count" string="Students"/>
                 <field name="active"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_school_teacher_search" model="ir.ui.view">
+        <field name="name">school.teacher.search</field>
+        <field name="model">school.teacher</field>
+        <field name="arch" type="xml">
+            <search string="Teachers">
+                <field name="employee_id" string="Employee ID"/>
+                <field name="name" string="Teacher Name"/>
+                <field name="subject" string="Specialization"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <filter name="active_teachers" string="Active" domain="[('active', '=', True)]"/>
+                <filter name="inactive_teachers" string="Inactive" domain="[('active', '=', False)]"/>
+                <separator/>
+                <group>
+                    <filter name="group_by_subject" string="Specialization" context="{'group_by': 'subject'}"/>
+                    <filter name="group_by_active" string="Status" context="{'group_by': 'active'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_school_teacher_kanban" model="ir.ui.view">
+        <field name="name">school.teacher.kanban</field>
+        <field name="model">school.teacher</field>
+        <field name="arch" type="xml">
+            <kanban default_order="name" class="o_school_teacher_kanban">
+                <field name="id"/>
+                <field name="employee_id"/>
+                <field name="name"/>
+                <field name="image_128"/>
+                <field name="write_date"/>
+                <field name="subject"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="student_count"/>
+                <field name="active"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="o_school_teacher_card d-flex flex-row h-100">
+                            <div class="o_school_teacher_photo">
+                                <t t-if="record.image_128.raw_value">
+                                    <img t-att-src="'/web/image/school.teacher/' + record.id.raw_value + '/image_128?unique=' + (record.write_date.raw_value || '')"
+                                         t-att-alt="record.name.value or 'Teacher'"
+                                         loading="lazy"
+                                         style="width:100%;height:100%;object-fit:cover;display:block;"/>
+                                </t>
+                                <t t-else="">
+                                    <div class="o_school_teacher_initial"
+                                         t-esc="(record.name.value or '?').slice(0, 1).toUpperCase()"/>
+                                </t>
+                            </div>
+                            <div class="o_school_teacher_details flex-grow-1">
+                                <div class="o_school_teacher_top d-flex justify-content-between align-items-start">
+                                    <div class="o_school_teacher_name" t-esc="record.name.value or 'Unnamed teacher'"/>
+                                    <span t-if="record.active.raw_value" class="o_school_teacher_status status_active">Active</span>
+                                    <span t-else="" class="o_school_teacher_status status_inactive">Inactive</span>
+                                </div>
+                                <div class="o_school_teacher_id">
+                                    <i class="fa fa-id-card me-2"/>
+                                    <span t-esc="record.employee_id.value or '-'"/>
+                                </div>
+                                <div t-if="record.subject.value" class="o_school_teacher_line">
+                                    <i class="fa fa-book me-2"/>
+                                    <span t-esc="record.subject.value"/>
+                                </div>
+                                <div class="o_school_teacher_line">
+                                    <i class="fa fa-users me-2"/>
+                                    <span>
+                                        <t t-esc="record.student_count.value or 0"/> assigned students
+                                    </span>
+                                </div>
+                                <div t-if="record.email.value" class="o_school_teacher_line">
+                                    <i class="fa fa-envelope me-2"/>
+                                    <span t-esc="record.email.value"/>
+                                </div>
+                                <div t-if="record.phone.value" class="o_school_teacher_line">
+                                    <i class="fa fa-phone me-2"/>
+                                    <span t-esc="record.phone.value"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
         </field>
     </record>
 
@@ -21,13 +110,23 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
+                    <field name="image_128" invisible="1"/>
+                    <field name="write_date" invisible="1"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Teacher Name"/>
+                        </h1>
+                    </div>
+                    <field name="image_1920"
+                           widget="image"
+                           class="oe_avatar"
+                           options="{'preview_image': 'image_128'}"/>
 
                     <group>
                         <group string="Teacher Information">
                             <field name="employee_id" readonly="1"/>
-                            <field name="name"/>
+                            <field name="subject" string="Specialization"/>
                         </group>
-
                         <group string="Contact">
                             <field name="phone"/>
                             <field name="email"/>
@@ -36,7 +135,6 @@
                     </group>
 
                     <notebook>
-
                         <page string="Students">
                             <field name="student_ids">
                                 <list>
@@ -46,13 +144,10 @@
                                 </list>
                             </field>
                         </page>
-
                         <page string="Notes">
-                            <field name="notes"/>
+                            <field name="notes" placeholder="Additional teacher notes..."/>
                         </page>
-
                     </notebook>
-
                 </sheet>
             </form>
         </field>
@@ -61,7 +156,8 @@
     <record id="action_school_teacher" model="ir.actions.act_window">
         <field name="name">Teachers</field>
         <field name="res_model">school.teacher</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_school_teacher_search"/>
     </record>
 
 </odoo>

@@ -3,6 +3,7 @@ from odoo.exceptions import AccessError, ValidationError
 
 class SchoolStudent(models.Model):
     _name = 'school.student'
+    _inherit = ['image.mixin']
     _description = 'School Student'
     _rec_name = 'name'
     _order = 'student_id'
@@ -73,12 +74,6 @@ class SchoolStudent(models.Model):
         string='Address',
     )
 
-    image_1920 = fields.Image(
-        string='Student Image',
-        max_width=1920,
-        max_height=1920,
-    )
-
     enrollment_student_id = fields.Integer(
         string='Enrollment Student Record ID',
         readonly=True,
@@ -142,6 +137,16 @@ class SchoolStudent(models.Model):
         return self.env.ref(
             'school_system.action_report_student_transcript'
         ).report_action(self)
+
+    def action_view_transcript_pdf(self):
+        """Open the transcript PDF in the browser without downloading it."""
+        self.ensure_one()
+        report = self.env.ref('school_system.action_report_student_transcript')
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/report/pdf/{report.report_name}/{self.id}',
+            'target': 'new',
+        }
 
     @api.depends(
         'score_ids', 'score_ids.subject_score_ids',

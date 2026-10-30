@@ -52,4 +52,20 @@
             </xpath>
         </field>
     </record>
+
+
+    <!-- Add the Enrollment System year-level field to the School System classroom cards. -->
+    <record id="view_school_classroom_kanban_year_level" model="ir.ui.view">
+        <field name="name">school.classroom.kanban.year.level</field>
+        <field name="model">school.classroom</field>
+        <field name="inherit_id" ref="school_system.view_school_classroom_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban/field[@name='code']" position="after">
+                <field name="year_level"/>
+            </xpath>
+            <xpath expr="//t[@t-name='card']//div[@class='o_school_classroom_initial']" position="attributes">
+                <attribute name="t-esc">record.year_level.value or 'Year 1'</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

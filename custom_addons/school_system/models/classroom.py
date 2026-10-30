@@ -29,6 +29,16 @@ class SchoolClassroom(models.Model):
         string='Students',
     )
 
+    student_count = fields.Integer(
+        string='Students',
+        compute='_compute_student_count',
+    )
+
+    @api.depends('student_ids')
+    def _compute_student_count(self):
+        for classroom in self:
+            classroom.student_count = len(classroom.student_ids)
+
     attendance_ids = fields.One2many(
         'school.attendance',
         'class_id',
