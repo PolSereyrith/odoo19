@@ -1,18 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_enroll_study_hold_search" model="ir.ui.view">
+        <field name="name">enroll.study.hold.search</field>
+        <field name="model">enroll.study.hold</field>
+        <field name="arch" type="xml">
+            <search string="Study Holds">
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="reason"/>
+                <filter name="draft_hold" string="Draft" domain="[('status', '=', 'draft')]"/>
+                <filter name="active_hold" string="Active" domain="[('status', '=', 'active')]"/>
+                <filter name="completed_hold" string="Returned" domain="[('status', '=', 'completed')]"/>
+                <group>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_reason" string="Reason" context="{'group_by': 'reason'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_enroll_study_hold_kanban" model="ir.ui.view">
+        <field name="name">enroll.study.hold.kanban</field>
+        <field name="model">enroll.study.hold</field>
+        <field name="arch" type="xml">
+            <kanban class="o_enroll_hold_kanban" default_order="start_date desc">
+                <field name="name"/><field name="student_id"/><field name="start_date"/>
+                <field name="end_date"/><field name="duration"/><field name="reason"/><field name="status"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="o_enroll_hold_card">
+                            <div class="o_enroll_hold_top">
+                                <strong t-esc="record.name.value or 'Study Hold'"/>
+                                <span t-attf-class="o_enroll_status o_enroll_status_{{ record.status.raw_value }}" t-esc="record.status.value"/>
+                            </div>
+                            <h3 t-esc="record.student_id.value or 'Student not selected'"/>
+                            <div class="o_enroll_hold_reason"><i class="fa fa-pause-circle me-2"/><t t-esc="record.reason.value or 'Reason not specified'"/></div>
+                            <div class="o_enroll_hold_dates">
+                                <span><small>Start</small><strong t-esc="record.start_date.value or '—'"/></span>
+                                <span><small>Expected return</small><strong t-esc="record.end_date.value or '—'"/></span>
+                                <span><small>Duration</small><strong><t t-esc="record.duration.value or 0"/> yrs</strong></span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
 
     <record id="view_enroll_study_hold_list" model="ir.ui.view">
         <field name="name">enroll.study.hold.list</field>
         <field name="model">enroll.study.hold</field>
         <field name="arch" type="xml">
-            <list>
+            <list string="Study Holds" default_order="start_date desc">
                 <field name="name"/>
                 <field name="student_id"/>
+                <field name="reason"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
                 <field name="duration"/>
-                <field name="reason"/>
-                <field name="status"/>
+                <field name="status" widget="badge" decoration-warning="status in ['draft', 'approved', 'active']" decoration-success="status == 'completed'" decoration-danger="status == 'cancelled'"/>
             </list>
         </field>
     </record>
@@ -21,107 +67,48 @@
         <field name="name">enroll.study.hold.form</field>
         <field name="model">enroll.study.hold</field>
         <field name="arch" type="xml">
-
-            <form>
-
+            <form string="Study Hold" class="o_enroll_record_form">
                 <header>
-
-                    <button
-                        name="action_approve"
-                        string="Approve"
-                        type="object"
-                        class="btn-primary"
-                        invisible="status != 'draft'"
-                    />
-
-                    <button
-                        name="action_activate"
-                        string="Activate Hold"
-                        type="object"
-                        class="btn-primary"
-                        invisible="status != 'approved'"
-                    />
-
-                    <button
-                        name="action_complete"
-                        string="Return Student"
-                        type="object"
-                        class="btn-primary"
-                        invisible="status != 'active'"
-                    />
-
-                    <button
-                        name="action_cancel"
-                        string="Cancel"
-                        type="object"
-                        class="btn-secondary"
-                        invisible="status not in ('draft', 'approved')"
-                    />
-
-                    <button
-                        name="action_reset_to_draft"
-                        string="Reset to Draft"
-                        type="object"
-                        class="btn-secondary"
-                        invisible="status != 'cancelled'"
-                    />
-
-                    <field
-                        name="status"
-                        widget="statusbar"
-                        statusbar_visible="draft,approved,active,completed"
-                    />
-
+                    <button name="action_approve" string="Approve Request" type="object" class="btn-primary" invisible="status != 'draft'"/>
+                    <button name="action_activate" string="Activate Hold" type="object" class="btn-primary" invisible="status != 'approved'"/>
+                    <button name="action_complete" string="Return Student" type="object" class="btn-primary" invisible="status != 'active'"/>
+                    <button name="action_cancel" string="Cancel" type="object" class="btn-secondary" invisible="status not in ('draft', 'approved')"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object" class="btn-secondary" invisible="status != 'cancelled'"/>
+                    <field name="status" widget="statusbar" statusbar_visible="draft,approved,active,completed"/>
                 </header>
-
                 <sheet>
-
-                    <div class="oe_title">
-                        <h1>
-                            <field name="name"/>
-                        </h1>
+                    <div class="oe_title"><label for="name"/><h1><field name="name"/></h1></div>
+                    <div class="o_enroll_hold_summary">
+                        <div><span>Student</span><strong><field name="student_id"/></strong></div>
+                        <div><span>Duration</span><strong><field name="duration" readonly="1"/> years</strong></div>
+                        <div><span>Return date</span><strong><field name="end_date"/></strong></div>
                     </div>
-
                     <group>
-
-                        <group string="Study Hold Information">
+                        <group string="Hold Request">
                             <field name="student_id"/>
+                            <field name="reason"/>
                             <field name="start_date"/>
                             <field name="end_date"/>
                             <field name="duration" readonly="1"/>
-                            <field name="reason"/>
                         </group>
-
-                        <group string="Approval">
+                        <group string="Approval &amp; Return">
                             <field name="approved_date" readonly="1"/>
                             <field name="actual_return_date" readonly="1"/>
                         </group>
-
                     </group>
-
                     <notebook>
-
-                        <page string="Details">
-                            <field name="description"/>
-                        </page>
-
-                        <page string="Notes">
-                            <field name="notes"/>
-                        </page>
-
+                        <page string="Reason &amp; Supporting Details"><field name="description" placeholder="Explain the reason and relevant details..."/></page>
+                        <page string="Internal Notes"><field name="notes" placeholder="Staff notes..."/></page>
                     </notebook>
-
                 </sheet>
-
             </form>
-
         </field>
     </record>
 
     <record id="action_enroll_study_hold" model="ir.actions.act_window">
-        <field name="name">Suspension</field>
+        <field name="name">Study Holds</field>
         <field name="res_model">enroll.study.hold</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_enroll_study_hold_search"/>
     </record>
-
 </odoo>

@@ -20,6 +20,27 @@
         </field>
     </record>
 
+
+    <!-- Editable attendance list opened in a modal from the classroom shift cards. -->
+    <record id="view_school_attendance_shift_popup_list" model="ir.ui.view">
+        <field name="name">school.attendance.shift.popup.list</field>
+        <field name="model">school.attendance</field>
+        <field name="arch" type="xml">
+            <list string="Shift Attendance" editable="bottom" default_order="student_id">
+                <field name="date" readonly="1"/>
+                <field name="student_id" domain="[('class_id', '=', context.get('default_class_id'))]"/>
+                <field name="class_id" column_invisible="True"/>
+                <field name="shift" column_invisible="True"/>
+                <field name="status" widget="selection_badge"
+                       decoration-success="status == 'present'"
+                       decoration-danger="status == 'absent'"
+                       decoration-warning="status == 'late'"
+                       decoration-info="status == 'excused'"/>
+                <field name="notes" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
     <!-- Attendance Form -->
     <record id="view_school_attendance_form" model="ir.ui.view">
         <field name="name">school.attendance.form</field>

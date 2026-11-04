@@ -23,7 +23,7 @@
         <field name="inherit_id" ref="school_system.view_school_student_form"/>
         <field name="arch" type="xml">
             <xpath expr="//group[field[@name='class_id'] and field[@name='teacher_id']]" position="attributes">
-                <attribute name="string">School Information</attribute>
+                <attribute name="string">Major Information</attribute>
             </xpath>
             <xpath expr="//group[field[@name='class_id'] and field[@name='teacher_id']]" position="inside">
                 <field name="academic_stage_display" string="Academic Stage" readonly="1"/>

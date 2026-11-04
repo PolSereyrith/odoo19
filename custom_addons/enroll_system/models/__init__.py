@@ -2,6 +2,8 @@ from . import term
 from . import term_generator
 from . import student
 from . import subject
+from . import major
+from . import teacher
 from . import schedule
 from . import classroom
 from . import school_student

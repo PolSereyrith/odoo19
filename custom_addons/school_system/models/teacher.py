@@ -5,7 +5,7 @@ class SchoolTeacher(models.Model):
     _inherit = ['image.mixin']
     _description = 'School Teacher'
     _rec_name = 'name'
-    _order = 'name'
+    _order = 'id asc'
 
     name = fields.Char(
         string='Teacher Name',

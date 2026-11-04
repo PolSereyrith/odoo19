@@ -1,0 +1,147 @@
+/* Classroom workspace visual refresh - Odoo 19 backend. */
+
+/* Shared section intro treatment. */
+.o_enroll_class_schedule_page {
+    padding: 8px 8px 18px;
+
+    .o_enroll_class_schedule_intro,
+    .o_school_shift_intro {
+        display: flex !important;
+        align-items: center;
+        gap: 15px;
+        min-height: 88px;
+        margin: 3px 0 20px;
+        padding: 17px 20px;
+        border: 1px solid #e3e5f4;
+        border-radius: 16px;
+        background: linear-gradient(118deg, #f1f0ff 0%, #fbfcff 58%, #eff7ff 100%);
+        box-shadow: 0 5px 18px rgba(42, 48, 94, .055);
+
+        h2 { margin: 0 0 4px; color: #252642; font-size: 1.18rem; font-weight: 800; letter-spacing: -.02em; }
+        p { margin: 0; color: #737c94; font-size: .84rem; line-height: 1.5; }
+    }
+
+    .o_enroll_schedule_intro_icon {
+        display: grid;
+        flex: 0 0 48px;
+        width: 48px;
+        height: 48px;
+        place-items: center;
+        border: 1px solid rgba(89, 81, 180, .12);
+        border-radius: 14px;
+        color: #fff;
+        background: linear-gradient(135deg, #5146b8, #8278eb);
+        box-shadow: 0 4px 10px rgba(81, 70, 184, .18);
+        font-size: 1.2rem;
+    }
+}
+
+/* Schedule shift cards. */
+.o_enroll_class_schedule_page {
+    .o_enroll_shift_kanban {
+        width: 100%;
+
+        .o_kanban_renderer {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(230px, 1fr));
+            gap: 16px !important;
+            align-items: stretch;
+        }
+        .o_kanban_record {
+            width: auto !important;
+            min-width: 0;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden;
+            border: 1px solid #e5e7f1 !important;
+            border-radius: 16px !important;
+            background: #fff;
+            box-shadow: 0 5px 18px rgba(39, 45, 85, .07);
+            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+
+            &:hover {
+                transform: translateY(-3px);
+                border-color: #c9c5f4 !important;
+                box-shadow: 0 12px 26px rgba(39, 45, 85, .13);
+            }
+        }
+    }
+
+    .o_enroll_shift_card {
+        height: 100%;
+        min-width: 0;
+        color: #273047;
+        background: #fff;
+    }
+
+    .o_enroll_shift_card_header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 62px;
+        padding: 14px 16px;
+        color: #fff;
+        background: linear-gradient(120deg, #5146b8, #8379eb);
+
+        strong { font-size: .98rem; font-weight: 800; }
+        .o_enroll_shift_icon {
+            display: grid;
+            flex: 0 0 34px;
+            width: 34px;
+            height: 34px;
+            place-items: center;
+            border: 1px solid rgba(255,255,255,.2);
+            border-radius: 10px;
+            background: rgba(255,255,255,.16);
+        }
+        .o_enroll_shift_state {
+            margin-left: auto;
+            padding: 4px 9px;
+            border-radius: 999px;
+            color: #eafff2;
+            background: rgba(9, 90, 53, .28);
+            font-size: .68rem;
+            font-weight: 800;
+        }
+        .o_enroll_shift_state.is_inactive { color: #fff0f0; background: rgba(110,20,30,.3); }
+        &.o_shift_afternoon { background: linear-gradient(120deg, #bd7418, #e9a53d); }
+        &.o_shift_night { background: linear-gradient(120deg, #35416e, #6171b4); }
+    }
+
+    .o_enroll_shift_card_body { display: flex; flex-direction: column; min-height: 170px; padding: 17px; }
+    .o_enroll_shift_major { color: #2c3450; font-size: .94rem; font-weight: 800; line-height: 1.45; }
+    .o_enroll_shift_year { margin-top: 4px; color: #7f899e; font-size: .8rem; }
+    .o_enroll_shift_metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 16px;
+        padding-top: 13px;
+        border-top: 1px solid #edf0f6;
+
+        > div { display: flex; flex-direction: column; gap: 3px; }
+        strong { color: #5146b8; font-size: 1.15rem; font-weight: 850; font-variant-numeric: tabular-nums; }
+        span { color: #8791a5; font-size: .7rem; }
+    }
+    .o_enroll_shift_open {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: auto;
+        padding-top: 15px;
+        color: #5146b8;
+        font-size: .78rem;
+        font-weight: 800;
+    }
+}
+
+@media (max-width: 1100px) {
+    .o_enroll_class_schedule_page .o_enroll_shift_kanban .o_kanban_renderer {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 767.98px) {
+    .o_enroll_class_schedule_page .o_enroll_shift_kanban .o_kanban_renderer {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

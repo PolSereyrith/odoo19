@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_school_teacher_list_major_specialization" model="ir.ui.view">
+        <field name="name">school.teacher.list.major.specialization</field>
+        <field name="model">school.teacher</field>
+        <field name="inherit_id" ref="school_system.view_school_teacher_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='subject']" position="replace">
+                <field name="specialization_display" string="Specializations"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_school_teacher_search_major_specialization" model="ir.ui.view">
+        <field name="name">school.teacher.search.major.specialization</field>
+        <field name="model">school.teacher</field>
+        <field name="inherit_id" ref="school_system.view_school_teacher_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search/field[@name='subject']" position="replace">
+                <field name="specialization_subject_ids" string="Specializations"/>
+            </xpath>
+            <xpath expr="//search/group/filter[@name='group_by_subject']" position="replace">
+                <filter name="has_specialization" string="Has Specialization" domain="[('specialization_subject_ids', '!=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_school_teacher_kanban_major_specialization" model="ir.ui.view">
+        <field name="name">school.teacher.kanban.major.specialization</field>
+        <field name="model">school.teacher</field>
+        <field name="inherit_id" ref="school_system.view_school_teacher_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban/field[@name='subject']" position="after">
+                <field name="specialization_display"/>
+            </xpath>
+            <xpath expr="//t[@t-name='card']//div[@t-if='record.subject.value']" position="attributes">
+                <attribute name="t-if">record.specialization_display.value</attribute>
+            </xpath>
+            <xpath expr="//t[@t-name='card']//div[@t-if='record.specialization_display.value']/span" position="attributes">
+                <attribute name="t-esc">record.specialization_display.value</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_school_teacher_form_major_specialization" model="ir.ui.view">
+        <field name="name">school.teacher.form.major.specialization</field>
+        <field name="model">school.teacher</field>
+        <field name="inherit_id" ref="school_system.view_school_teacher_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='subject']" position="replace">
+                <field name="specialization_subject_ids" widget="many2many_tags"
+                       options="{'no_create': True}"
+                       placeholder="Select subjects across one or more majors..."/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

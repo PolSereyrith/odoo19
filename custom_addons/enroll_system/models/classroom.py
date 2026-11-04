@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 
 class SchoolClassroom(models.Model):
@@ -21,8 +22,20 @@ class SchoolClassroom(models.Model):
         return classrooms
 
     def write(self, vals):
+        academic_structure_changed = bool({'year_level', 'major_id'}.intersection(vals))
+        if academic_structure_changed:
+            active = self.env['enroll.enrollment'].search_count([
+                ('class_id', 'in', self.ids),
+                ('is_makeup', '=', False),
+                ('status', 'in', ['submitted', 'approved', 'enrolled']),
+            ])
+            if active:
+                raise UserError(
+                    'You cannot change a classroom Major or Year while regular enrollments are active. '
+                    'Complete or move those enrollments first so student schedules remain consistent.'
+                )
         result = super().write(vals)
-        if 'year_level' in vals:
+        if academic_structure_changed:
             for classroom in self:
                 classroom.schedule_ids.write({'year_level': classroom.year_level})
                 for schedule in classroom.schedule_ids:

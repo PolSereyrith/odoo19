@@ -1,0 +1,173 @@
+/* Academic workspace styling for Majors, enrollment, study holds and schedules. */
+.o_enroll_major_kanban,
+.o_enroll_record_kanban,
+.o_enroll_hold_kanban {
+    .o_kanban_record {
+        padding: 0 !important;
+        overflow: hidden;
+        border: 1px solid #e8ecf3 !important;
+        border-radius: 16px !important;
+        background: #fff;
+        box-shadow: 0 4px 16px rgba(32, 43, 69, .055);
+        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        &:hover { transform: translateY(-3px); border-color: #d5d2ff !important; box-shadow: 0 12px 28px rgba(32, 43, 69, .11); }
+    }
+}
+.o_enroll_major_card, .o_enroll_record_card, .o_enroll_hold_card { min-height: 210px; color: #202b45; background: #fff; }
+.o_enroll_major_banner, .o_enroll_record_top, .o_enroll_hold_top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 17px;
+    color: #fff; background: linear-gradient(125deg, #5146e5 0%, #7168ef 55%, #928aff 100%);
+}
+.o_enroll_major_code { font-size: 1.05rem; font-weight: 800; letter-spacing: .08em; }
+.o_enroll_status, .o_enroll_pill { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; font-size: .72rem; font-weight: 750; line-height: 1.2; white-space: nowrap; }
+.o_enroll_status_active, .o_enroll_status_enrolled, .o_enroll_status_completed { color: #08734d; background: #e5f7ee; }
+.o_enroll_status_inactive, .o_enroll_status_cancelled, .o_enroll_status_rejected { color: #9b2c36; background: #fff0f0; }
+.o_enroll_status_draft, .o_enroll_status_submitted, .o_enroll_status_approved, .o_enroll_status_active_hold { color: #86550a; background: #fff4d9; }
+.o_enroll_major_body, .o_enroll_record_body {
+    padding: 17px 18px 18px;
+    h3 { margin: 0 0 12px; color: #202b45; font-size: 1.08rem; font-weight: 750; line-height: 1.35; }
+}
+.o_enroll_major_meta, .o_enroll_record_meta { display: flex; flex-wrap: wrap; gap: 9px 15px; color: #78839a; font-size: .8rem; i { color: #7168ef; } }
+.o_enroll_major_fee, .o_enroll_record_total {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 17px; padding-top: 13px; border-top: 1px solid #edf0f5;
+    span { color: #78839a; font-size: .78rem; font-weight: 600; }
+    strong { color: #292b66; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+}
+.o_enroll_record_major { margin: 10px 0; color: #5146e5; font-size: .92rem; font-weight: 700; }
+.o_enroll_record_summary, .o_enroll_major_form_banner, .o_enroll_hold_summary {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 22px;
+    > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 13px 15px; border: 1px solid #e8ecf3; border-radius: 12px; background: linear-gradient(180deg, #fff, #fafbff); }
+    > div > span { color: #7d879b; font-size: .75rem; font-weight: 650; text-transform: uppercase; letter-spacing: .035em; }
+    > div > strong { color: #202b45; font-size: .98rem; font-weight: 750; }
+}
+.o_enroll_major_form_banner { margin-top: 20px; > div:nth-child(2) { border-color: #dedbff; background: #f7f6ff; strong { color: #5146e5; } } }
+.o_enroll_fee_panel { max-width: 780px; padding: 18px 20px; border: 1px solid #e6e9f2; border-radius: 15px; background: #fbfcff; }
+.o_enroll_fee_row, .o_enroll_fee_total {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #edf0f5;
+    > span { color: #59657d; font-weight: 600; } .o_field_widget { min-width: 130px; }
+}
+.o_enroll_fee_total { margin-top: 5px; border-bottom: 0; > span { color: #202b45; font-size: 1rem; font-weight: 800; } > strong { color: #5146e5; font-size: 1.25rem; font-weight: 850; } }
+.o_enroll_hold_card {
+    padding-bottom: 16px;
+    .o_enroll_hold_top { margin-bottom: 14px; background: linear-gradient(125deg, #1674bb, #3296d6); }
+    > h3 { margin: 0 17px 9px; color: #202b45; font-size: 1.05rem; font-weight: 750; }
+}
+.o_enroll_hold_reason { margin: 0 17px 14px; color: #65728a; font-size: .84rem; }
+.o_enroll_hold_dates {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 17px;
+    span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    small { color: #8892a5; font-size: .68rem; } strong { color: #303b53; font-size: .78rem; font-weight: 750; }
+}
+.o_enroll_class_schedule_page {
+    .o_field_x2many_list { overflow: hidden; border: 1px solid #e7eaf2; border-radius: 13px; }
+    .o_list_table thead th { color: #68738a; background: #f7f8fc; font-size: .75rem; font-weight: 750; text-transform: uppercase; }
+}
+.o_enroll_class_schedule_form {
+    .o_group { padding: 12px 14px; border: 1px solid #e8ecf3; border-radius: 12px; background: #fbfcff; }
+    .o_field_x2many_list { overflow: hidden; border: 1px solid #e7eaf2; border-radius: 13px; }
+}
+.o_enroll_record_form, .o_enroll_major_form, .o_enroll_hold_form {
+    .o_notebook_headers { border-bottom-color: #e8ecf3; }
+    .o_notebook .nav-link.active { color: #5146e5; border-bottom: 2px solid #5146e5; font-weight: 750; }
+    .o_form_label { color: #64708a; font-weight: 650; }
+}
+.o_school_major_enrollment_card .o_school_chart_header p { max-width: 540px; }
+@media (max-width: 767.98px) {
+    .o_enroll_record_summary, .o_enroll_major_form_banner, .o_enroll_hold_summary { grid-template-columns: 1fr; }
+    .o_enroll_fee_panel { padding: 13px; }
+    .o_enroll_hold_dates { grid-template-columns: 1fr; }
+}
+
+
+/* Year-by-year curriculum configuration on a Major. */
+.o_enroll_major_form {
+    .o_enroll_year_intro {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin: 4px 0 18px;
+        padding: 16px 18px;
+        border: 1px solid #e7e9fb;
+        border-radius: 14px;
+        background: linear-gradient(120deg, #f6f5ff 0%, #fbfcff 72%);
+        .o_enroll_year_number {
+            display: grid;
+            flex: 0 0 50px;
+            width: 50px;
+            height: 50px;
+            place-items: center;
+            border-radius: 13px;
+            color: #fff;
+            background: linear-gradient(135deg, #5146e5, #8278f5);
+            font-size: 1.2rem;
+            font-weight: 850;
+        }
+        h3 { margin: 0 0 4px; color: #202b45; font-size: 1rem; font-weight: 800; }
+        p { margin: 0; color: #758098; font-size: .82rem; line-height: 1.5; }
+    }
+    .o_field_x2many_list { overflow: hidden; border: 1px solid #e7eaf2; border-radius: 12px; }
+    .o_list_table thead th { color: #68738a; background: #f7f8fc; font-size: .73rem; font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
+}
+
+/* Classroom shift workspace: one compact, informative card per shift. */
+.o_enroll_class_schedule_page {
+    .o_enroll_class_schedule_intro {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 2px 0 20px;
+        padding: 17px 19px;
+        border: 1px solid #e8eaf4;
+        border-radius: 15px;
+        background: linear-gradient(120deg, #f7f7ff 0%, #fbfcff 75%);
+        .o_enroll_schedule_intro_icon {
+            display: grid;
+            flex: 0 0 46px;
+            width: 46px;
+            height: 46px;
+            place-items: center;
+            border-radius: 13px;
+            color: #5146e5;
+            background: #eae9ff;
+            font-size: 1.25rem;
+        }
+        h2 { margin: 0 0 4px; color: #202b45; font-size: 1.08rem; font-weight: 800; }
+        p { margin: 0; color: #78839a; font-size: .82rem; }
+    }
+    .o_enroll_shift_kanban {
+        .o_kanban_record { padding: 0 !important; overflow: hidden; border: 1px solid #e8ecf3 !important; border-radius: 15px !important; background: #fff; box-shadow: 0 4px 16px rgba(32,43,69,.055); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+        .o_kanban_record:hover { transform: translateY(-3px); border-color: #d5d2ff !important; box-shadow: 0 12px 28px rgba(32,43,69,.11); }
+    }
+    .o_enroll_shift_card { min-width: 230px; color: #202b45; background: #fff; }
+    .o_enroll_shift_card_header {
+        display: flex; align-items: center; gap: 9px; padding: 13px 15px; color: #fff;
+        background: linear-gradient(120deg, #5146e5, #8278f5);
+        strong { font-size: .95rem; font-weight: 800; }
+        &.o_shift_afternoon { background: linear-gradient(120deg, #d97706, #f5a524); }
+        &.o_shift_night { background: linear-gradient(120deg, #334078, #5969ad); }
+        .o_enroll_shift_icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; background: rgba(255,255,255,.18); }
+        .o_enroll_shift_state { margin-left: auto; padding: 3px 8px; border-radius: 999px; color: #e7fff1; background: rgba(10,90,55,.28); font-size: .68rem; font-weight: 750; }
+        .o_enroll_shift_state.is_inactive { color: #fff0f0; background: rgba(110,20,30,.3); }
+    }
+    .o_enroll_shift_card_body { padding: 15px; }
+    .o_enroll_shift_major { color: #303b53; font-size: .91rem; font-weight: 800; }
+    .o_enroll_shift_year { margin-top: 3px; color: #8992a5; font-size: .78rem; }
+    .o_enroll_shift_metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #edf0f5; > div { display: flex; flex-direction: column; gap: 2px; } strong { color: #5146e5; font-size: 1.05rem; font-weight: 850; font-variant-numeric: tabular-nums; } span { color: #8992a5; font-size: .68rem; } }
+    .o_enroll_shift_open { display: flex; justify-content: space-between; align-items: center; margin-top: 13px; color: #5146e5; font-size: .76rem; font-weight: 750; }
+    .o_enroll_class_schedule_form {
+        .o_enroll_schedule_detail_header { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding: 10px 0 17px; border-bottom: 1px solid #edf0f5; }
+        .o_enroll_schedule_eyebrow { color: #8b94a7; font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
+        h1 { margin: 5px 0 3px; color: #202b45; font-size: 1.45rem; font-weight: 850; }
+        p { margin: 0; color: #7b879c; font-size: .82rem; }
+        .o_enroll_schedule_header_actions { display: flex; align-items: center; gap: 14px; }
+        .o_enroll_schedule_summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 16px 0 22px; > div { display: flex; flex-direction: column; gap: 3px; padding: 12px 15px; border: 1px solid #e8ecf3; border-radius: 11px; background: #fbfcff; } strong { color: #5146e5; font-size: 1.25rem; font-weight: 850; } span { color: #818ba0; font-size: .75rem; } }
+        .o_enroll_schedule_section_heading { margin: 0 0 11px; h2 { margin: 0 0 4px; color: #202b45; font-size: 1.02rem; font-weight: 800; } p { color: #8590a3; } }
+        .o_field_x2many_list { overflow: hidden; border: 1px solid #e6eaf2; border-radius: 12px; }
+        .o_list_table thead th { color: #68738a; background: #f7f8fc; font-size: .72rem; font-weight: 750; text-transform: uppercase; }
+        .o_enroll_subject_attendance_panel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 18px; padding: 15px 17px; border: 1px solid #e7e9fb; border-radius: 12px; background: #f8f8ff; color: #59657d; font-size: .82rem; .fa { color: #6258e8; } }
+    }
+}
+@media (max-width: 767.98px) {
+    .o_enroll_class_schedule_page .o_enroll_class_schedule_form .o_enroll_schedule_detail_header { flex-direction: column; }
+    .o_enroll_class_schedule_page .o_enroll_class_schedule_form .o_enroll_schedule_summary { grid-template-columns: 1fr; }
+}

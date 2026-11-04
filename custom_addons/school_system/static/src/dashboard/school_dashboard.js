@@ -26,6 +26,12 @@ const ATTENDANCE_META = [
     { key: "excused", label: "Excused", color: "#6366f1" },
 ];
 
+const SHIFT_META = [
+    { key: "morning", label: "Morning", color: "#4f46e5" },
+    { key: "afternoon", label: "Afternoon", color: "#0f9f86" },
+    { key: "night", label: "Night", color: "#d97706" },
+];
+
 class SchoolDashboard extends Component {
     static template = "school_system.SchoolDashboard";
 
@@ -43,9 +49,18 @@ class SchoolDashboard extends Component {
                 onHold: 0,
                 teachers: 0,
                 classrooms: 0,
+                activeEnrollments: 0,
+                majors: 0,
+                subjects: 0,
+                gradedScores: 0,
+                makeupEnrollments: 0,
+                booksSelected: 0,
             },
 
+            dashboardDate: "",
             recentStudents: [],
+            curriculumChart: [],
+            curriculumChartError: null,
 
             statusChart: [],
             statusPieStyle: "background: conic-gradient(#e5e7eb 0% 100%)",
@@ -55,6 +70,8 @@ class SchoolDashboard extends Component {
             todayAttendanceDate: "",
             todayAttendanceChart: [],
             todayAttendanceTotal: 0,
+            todayAttendanceRate: 0,
+            todayShiftChart: [],
             todayAttendanceChartError: null,
 
             classroomChart: [],
@@ -68,6 +85,9 @@ class SchoolDashboard extends Component {
 
             averageScoreChart: [],
             averageScoreChartError: null,
+
+            majorEnrollmentChart: [],
+            majorEnrollmentChartError: null,
 
             gradeChart: [],
             gradeDonutStyle: "conic-gradient(#e5e7eb 0% 100%)",
@@ -92,30 +112,38 @@ class SchoolDashboard extends Component {
                 onHold,
                 teachers,
                 classrooms,
+                activeEnrollments,
+                majors,
+                subjects,
+                gradedScores,
+                makeupEnrollments,
+                booksSelected,
                 recentStudents,
             ] = await Promise.all([
                 this.orm.searchCount("school.student", []),
-
-                this.orm.searchCount("school.student", [
-                    ["status", "=", "active"],
+                this.orm.searchCount("school.student", [["status", "=", "active"]]),
+                this.orm.searchCount("school.student", [["status", "=", "on_hold"]]),
+                this.orm.searchCount("school.teacher", [["active", "=", true]]),
+                this.orm.searchCount("school.classroom", [["active", "=", true]]),
+                this.safeCount("enroll.enrollment", [
+                    ["is_makeup", "=", false],
+                    ["status", "in", ["approved", "enrolled"]],
                 ]),
-
-                this.orm.searchCount("school.student", [
-                    ["status", "=", "on_hold"],
+                this.safeCount("enroll.major", [["active", "=", true]]),
+                this.safeCount("enroll.subject", [["active", "=", true]]),
+                this.orm.searchCount("school.student.score.line", [["is_graded", "=", true]]),
+                this.safeCount("enroll.enrollment", [
+                    ["is_makeup", "=", true],
+                    ["status", "in", ["approved", "enrolled"]],
                 ]),
-
-                this.orm.searchCount("school.teacher", []),
-
-                this.orm.searchCount("school.classroom", []),
-
+                this.safeCount("enroll.enrollment.book.line", [
+                    ["enrollment_id.status", "in", ["approved", "enrolled", "completed"]],
+                ]),
                 this.orm.searchRead(
                     "school.student",
                     [],
                     ["student_id", "name", "class_id", "status"],
-                    {
-                        limit: 8,
-                        order: "id desc",
-                    }
+                    { limit: 8, order: "id desc" }
                 ),
             ]);
 
@@ -125,9 +153,18 @@ class SchoolDashboard extends Component {
                 onHold,
                 teachers,
                 classrooms,
+                activeEnrollments,
+                majors,
+                subjects,
+                gradedScores,
+                makeupEnrollments,
+                booksSelected,
             });
 
             this.state.recentStudents = recentStudents;
+            this.state.dashboardDate = new Date().toLocaleDateString(undefined, {
+                weekday: "long", day: "numeric", month: "long", year: "numeric",
+            });
         } catch (error) {
             console.error("School dashboard loading failed:", error);
 
@@ -141,6 +178,8 @@ class SchoolDashboard extends Component {
             ["classroom", () => this.loadClassroomChart()],
             ["monthly", () => this.loadMonthlyChart()],
             ["average score", () => this.loadAverageScoreChart()],
+            ["major enrollment", () => this.loadMajorEnrollmentChart()],
+            ["curriculum", () => this.loadCurriculumChart()],
             ["grade distribution", () =>
                 this.loadGradeDistributionChart()],
             ["student rankings", () =>
@@ -166,6 +205,17 @@ class SchoolDashboard extends Component {
             console.error("Dashboard chart loading failed:", error);
         } finally {
             this.state.loading = false;
+        }
+    }
+
+    async safeCount(model, domain = []) {
+        try {
+            return await this.orm.searchCount(model, domain);
+        } catch (error) {
+            // Enrollment System extends School System but is a separate module;
+            // optional enrollment metrics should not block core school KPIs.
+            console.warn(`Optional dashboard metric unavailable for ${model}:`, error);
+            return 0;
         }
     }
 
@@ -223,21 +273,15 @@ class SchoolDashboard extends Component {
         this.state.todayAttendanceChartError = null;
 
         try {
-            // Build a local date string without converting through UTC,
-            // which could otherwise shift the date near midnight.
             const now = new Date();
             const today = [
                 now.getFullYear(),
                 String(now.getMonth() + 1).padStart(2, "0"),
                 String(now.getDate()).padStart(2, "0"),
             ].join("-");
-
             this.state.todayAttendanceDate = today;
 
-            // Count attendance rows rather than loading every record.
-            // Attendance is recorded per shift, so a makeup student can
-            // legitimately have one record in more than one shift today.
-            const counts = await Promise.all(
+            const statusCounts = await Promise.all(
                 ATTENDANCE_META.map((item) =>
                     this.orm.searchCount("school.attendance", [
                         ["date", "=", today],
@@ -245,30 +289,43 @@ class SchoolDashboard extends Component {
                     ])
                 )
             );
-
-            const chart = ATTENDANCE_META.map((item, index) => ({
+            const statusChart = ATTENDANCE_META.map((item, index) => ({
                 ...item,
-                count: counts[index],
+                count: statusCounts[index],
                 barWidth: 0,
             }));
+            const total = statusChart.reduce((sum, item) => sum + item.count, 0);
+            const maxStatus = Math.max(1, ...statusChart.map((item) => item.count));
+            statusChart.forEach((item) => {
+                item.barWidth = item.count ? (item.count / maxStatus) * 100 : 0;
+            });
 
-            const max = Math.max(1, ...chart.map((item) => item.count));
-
-            for (const item of chart) {
-                item.barWidth = item.count
-                    ? (item.count / max) * 100
-                    : 0;
-            }
-
-            this.state.todayAttendanceChart = chart;
-            this.state.todayAttendanceTotal = chart.reduce(
-                (sum, item) => sum + item.count,
-                0
+            const shiftCounts = await Promise.all(
+                SHIFT_META.map((item) =>
+                    this.orm.searchCount("school.attendance", [
+                        ["date", "=", today],
+                        ["shift", "=", item.key],
+                    ])
+                )
             );
+            const shiftChart = SHIFT_META.map((item, index) => ({
+                ...item,
+                count: shiftCounts[index],
+                barWidth: 0,
+            }));
+            const maxShift = Math.max(1, ...shiftChart.map((item) => item.count));
+            shiftChart.forEach((item) => {
+                item.barWidth = item.count ? (item.count / maxShift) * 100 : 0;
+            });
+
+            const attended = (statusCounts[0] || 0) + (statusCounts[2] || 0);
+            this.state.todayAttendanceChart = statusChart;
+            this.state.todayShiftChart = shiftChart;
+            this.state.todayAttendanceTotal = total;
+            this.state.todayAttendanceRate = total ? Math.round((attended / total) * 100) : 0;
         } catch (error) {
             console.error("Today's attendance chart loading failed:", error);
-            this.state.todayAttendanceChartError =
-                "Unable to load today's attendance data.";
+            this.state.todayAttendanceChartError = "Unable to load today's attendance data.";
             throw error;
         }
     }
@@ -461,19 +518,164 @@ class SchoolDashboard extends Component {
         }
     }
 
+    async loadMajorEnrollmentChart() {
+        this.state.majorEnrollmentChartError = null;
+
+        try {
+            const enrollments = await this.orm.searchRead(
+                "enroll.enrollment",
+                [
+                    ["is_makeup", "=", false],
+                    ["status", "in", ["approved", "enrolled"]],
+                    ["major_id", "!=", false],
+                ],
+                ["major_id", "student_id"],
+                {
+                    limit: MAX_CHART_RECORDS,
+                    order: "enrollment_date desc, id desc",
+                }
+            );
+
+            const majorMap = new Map();
+            for (const enrollment of enrollments) {
+                const majorId = enrollment.major_id?.[0];
+                const majorName = enrollment.major_id?.[1] || "Unassigned Major";
+                const studentId = enrollment.student_id?.[0];
+                if (!majorId || !studentId) {
+                    continue;
+                }
+                if (!majorMap.has(majorId)) {
+                    majorMap.set(majorId, {
+                        id: majorId,
+                        key: String(majorId),
+                        name: majorName,
+                        students: new Set(),
+                    });
+                }
+                majorMap.get(majorId).students.add(studentId);
+            }
+
+            const palette = ["#5146e5", "#0f9f86", "#e59a24", "#3b82f6", "#a855f7", "#e05d73"];
+            const chart = Array.from(majorMap.values())
+                .map((item) => ({
+                    id: item.id,
+                    key: item.key,
+                    name: item.name,
+                    count: item.students.size,
+                }))
+                .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+            const maximum = Math.max(1, ...chart.map((item) => item.count));
+            chart.forEach((item, index) => {
+                item.barWidth = Math.max(4, (item.count / maximum) * 100);
+                item.color = palette[index % palette.length];
+            });
+
+            this.state.majorEnrollmentChart = chart;
+        } catch (error) {
+            this.state.majorEnrollmentChartError =
+                "Unable to load enrollment totals by Major. Check that Enrollment System is installed and upgraded.";
+            throw error;
+        }
+    }
+
+    async loadCurriculumChart() {
+        this.state.curriculumChartError = null;
+        try {
+            const subjects = await this.orm.searchRead(
+                "enroll.subject",
+                [["active", "=", true], ["major_id", "!=", false]],
+                ["name", "year_level", "major_id"],
+                { limit: MAX_CHART_RECORDS, order: "major_id, year_level, name" }
+            );
+            const byMajor = new Map();
+            for (const subject of subjects) {
+                const majorId = subject.major_id?.[0];
+                const majorName = subject.major_id?.[1] || "Unassigned Major";
+                if (!majorId) continue;
+                if (!byMajor.has(majorId)) {
+                    byMajor.set(majorId, {
+                        id: majorId,
+                        key: String(majorId),
+                        name: majorName,
+                        total: 0,
+                        years: { "1": 0, "2": 0, "3": 0, "4": 0 },
+                    });
+                }
+                const major = byMajor.get(majorId);
+                major.total += 1;
+                if (Object.prototype.hasOwnProperty.call(major.years, subject.year_level)) {
+                    major.years[subject.year_level] += 1;
+                }
+            }
+            const chart = Array.from(byMajor.values())
+                .map((item) => ({
+                    ...item,
+                    yearSummary: Object.entries(item.years)
+                        .filter(([, count]) => count > 0)
+                        .map(([year, count]) => `Y${year}: ${count}`)
+                        .join(" · "),
+                }))
+                .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+            const maximum = Math.max(1, ...chart.map((item) => item.total));
+            chart.forEach((item) => {
+                item.barWidth = Math.max(3, (item.total / maximum) * 100);
+            });
+            this.state.curriculumChart = chart;
+        } catch (error) {
+            this.state.curriculumChartError = "Unable to load Major curriculum data.";
+            throw error;
+        }
+    }
+
+    async loadEffectiveScoreLines(fields) {
+        // Use the same regular-versus-makeup resolution as the student score
+        // form: one effective attempt per source subject, with makeup replacing
+        // the regular attempt for that exact subject. This avoids inflating the
+        // dashboard when a student retakes a failed subject.
+        const scoreRecords = await this.orm.searchRead(
+            "school.student.score",
+            [],
+            ["effective_subject_score_ids"],
+            { limit: MAX_CHART_RECORDS }
+        );
+
+        const lineIds = new Set();
+        for (const record of scoreRecords) {
+            const relatedLines = record.effective_subject_score_ids || [];
+            if (!Array.isArray(relatedLines)) {
+                continue;
+            }
+            for (const related of relatedLines) {
+                const id = Array.isArray(related)
+                    ? related[0]
+                    : (related && typeof related === "object" ? related.id : related);
+                const numericId = Number(id);
+                if (Number.isInteger(numericId) && numericId > 0) {
+                    lineIds.add(numericId);
+                }
+            }
+        }
+
+        if (!lineIds.size) {
+            return [];
+        }
+
+        return this.orm.searchRead(
+            "school.student.score.line",
+            [["id", "in", Array.from(lineIds)], ["is_graded", "=", true]],
+            fields,
+            { limit: MAX_CHART_RECORDS, order: "id asc" }
+        );
+    }
+
     async loadAverageScoreChart() {
         this.state.averageScoreChartError = null;
 
         try {
-            const lines = await this.orm.searchRead(
-                "school.student.score.line",
-                [["score", "!=", false]],
-                ["subject_code", "subject_name", "score"],
-                {
-                    limit: MAX_CHART_RECORDS,
-                    order: "subject_name asc",
-                }
-            );
+            const lines = await this.loadEffectiveScoreLines([
+                "subject_code", "subject_name", "score", "major_id",
+            ]);
 
             const subjects = new Map();
 
@@ -486,13 +688,17 @@ class SchoolDashboard extends Component {
 
                 const code = line.subject_code || "";
                 const name = line.subject_name || "Unnamed subject";
-                const key = `${code}::${name}`;
+                const majorId = line.major_id?.[0] || 0;
+                const majorName = line.major_id?.[1] || "Unassigned Major";
+                const key = `${majorId}::${code}::${name}`;
+                const displayName = majorId ? `${majorName} · ${name}` : name;
 
                 if (!subjects.has(key)) {
                     subjects.set(key, {
                         key,
                         code,
-                        name,
+                        name: displayName,
+                        majorName,
                         total: 0,
                         count: 0,
                         average: 0,
@@ -542,14 +748,7 @@ class SchoolDashboard extends Component {
         ];
 
         try {
-            const lines = await this.orm.searchRead(
-                "school.student.score.line",
-                [["grade", "!=", false]],
-                ["grade"],
-                {
-                    limit: MAX_CHART_RECORDS,
-                }
-            );
+            const lines = await this.loadEffectiveScoreLines(["grade"]);
 
             const counts = new Map(
                 gradeMeta.map((item) => [item.key, 0])
@@ -617,7 +816,7 @@ class SchoolDashboard extends Component {
                     this.orm.searchRead(
                         "school.student.score.line",
                         [],
-                        ["score_id", "score", "subject_code", "is_makeup"],
+                        ["score_id", "score", "subject_code", "enroll_subject_id", "major_id", "is_makeup", "is_graded"],
                         {
                             limit: MAX_CHART_RECORDS,
                             order: "id asc",
@@ -671,6 +870,11 @@ class SchoolDashboard extends Component {
             const effectiveByStudent = new Map();
 
             for (const line of scoreLines) {
+                // Rankings include finalized scores only; ungraded draft lines
+                // should not count as zero and distort student averages.
+                if (!line.is_graded) {
+                    continue;
+                }
                 // Keep valid zero scores; ignore missing or non-numeric values.
                 if (
                     line.score === false ||
@@ -692,9 +896,15 @@ class SchoolDashboard extends Component {
                     continue;
                 }
 
+                const sourceSubjectId = line.enroll_subject_id?.[0];
+                const majorId = line.major_id?.[0] || 0;
                 const subjectCode = (line.subject_code || "").trim();
-                // Without a subject code, don't merge unrelated score lines.
-                const subjectKey = subjectCode || `line:${line.id}`;
+                // Prefer the canonical Subject ID. This keeps duplicate subject
+                // codes in different Majors separate while merging regular/makeup
+                // attempts for the same underlying subject.
+                const subjectKey = sourceSubjectId
+                    ? `subject:${sourceSubjectId}`
+                    : `${majorId}:${subjectCode || `line:${line.id}`}`;
                 if (!effectiveByStudent.has(studentId)) {
                     effectiveByStudent.set(studentId, new Map());
                 }
@@ -839,7 +1049,58 @@ class SchoolDashboard extends Component {
     }
 
     openScores() {
-        return this.openRecords("school.student.score", "Scores");
+        return this.openRecords("school.student.score.line", "Scores");
+    }
+
+    openGradedScores() {
+        return this.openRecords(
+            "school.student.score.line",
+            "Finalized Scores",
+            [["is_graded", "=", true]]
+        );
+    }
+
+    openMajors() {
+        return this.openRecords("enroll.major", "Majors", [["active", "=", true]]);
+    }
+
+    openSubjects() {
+        return this.openRecords("enroll.subject", "Subjects", [["active", "=", true]]);
+    }
+
+    openActiveEnrollments() {
+        return this.openRecords("enroll.enrollment", "Active Enrollments", [
+            ["is_makeup", "=", false],
+            ["status", "in", ["approved", "enrolled"]],
+        ]);
+    }
+
+    openMakeupEnrollments() {
+        return this.openRecords("enroll.enrollment", "Make-up Enrollments", [
+            ["is_makeup", "=", true],
+            ["status", "in", ["approved", "enrolled"]],
+        ]);
+    }
+
+    openBooksSelected() {
+        return this.openRecords("enroll.enrollment.book.line", "Books Selected", [
+            ["enrollment_id.status", "in", ["approved", "enrolled", "completed"]],
+        ]);
+    }
+
+    openMajorSubjects(majorId) {
+        return this.openRecords("enroll.subject", "Major Curriculum", [
+            ["major_id", "=", majorId],
+            ["active", "=", true],
+        ]);
+    }
+
+    openAttendanceShift(shift) {
+        const today = this.state.todayAttendanceDate;
+        const domain = [["shift", "=", shift]];
+        if (today) domain.push(["date", "=", today]);
+        const label = SHIFT_META.find((item) => item.key === shift)?.label || shift;
+        return this.openRecords("school.attendance", `${label} Attendance Today`, domain);
     }
 
     openClassroom(classroomId) {

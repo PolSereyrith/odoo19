@@ -2,31 +2,33 @@
 <templates xml:space="preserve">
     <t t-name="school_system.SchoolDashboard">
         <div class="o_school_dashboard p-3 p-lg-4">
-
-            <div class="o_school_dashboard_header mb-4">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="o_school_brand_icon">
-                            <i class="fa fa-graduation-cap"/>
-                        </div>
-                        <div>
-                            <h1 class="o_school_title mb-1">
-                                School Dashboard
-                            </h1>
-                            <p class="o_school_subtitle mb-0">
-                                Your school's activity at a glance
-                            </p>
-                        </div>
+            <header class="o_school_dashboard_hero">
+                <div class="o_school_hero_identity">
+                    <div class="o_school_brand_icon">
+                        <i class="fa fa-graduation-cap"/>
                     </div>
-
+                    <div>
+                        <div class="o_school_eyebrow">SCHOOL MANAGEMENT</div>
+                        <h1 class="o_school_title">School Dashboard</h1>
+                        <p class="o_school_subtitle">
+                            A complete overview of students, enrollment, curriculum, attendance and academic results.
+                        </p>
+                    </div>
+                </div>
+                <div class="o_school_hero_actions">
+                    <div class="o_school_date_pill">
+                        <i class="fa fa-calendar-o me-2"/>
+                        <t t-esc="state.dashboardDate || 'School overview'"/>
+                    </div>
                     <button class="btn o_school_refresh_btn"
+                            type="button"
                             t-on-click="loadDashboard"
                             t-att-disabled="state.loading">
                         <i t-att-class="state.loading ? 'fa fa-spinner fa-spin me-2' : 'fa fa-refresh me-2'"/>
-                        Refresh Dashboard
+                        Refresh
                     </button>
                 </div>
-            </div>
+            </header>
 
             <t t-if="state.loading">
                 <div class="o_school_loading">
@@ -34,538 +36,532 @@
                     <p class="mt-3 mb-0">Loading school records...</p>
                 </div>
             </t>
-
             <t t-elif="state.error">
-                <div class="alert alert-danger d-flex align-items-start gap-2"
-                     role="alert">
+                <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
                     <i class="fa fa-exclamation-circle mt-1"/>
                     <div class="flex-grow-1">
                         <strong>Unable to load dashboard</strong>
-                        <p class="mb-2">
-                            <t t-esc="state.error"/>
-                        </p>
-                        <button class="btn btn-sm btn-outline-danger"
-                                t-on-click="loadDashboard">
-                            <i class="fa fa-refresh me-1"/>
-                            Try Again
+                        <p class="mb-2"><t t-esc="state.error"/></p>
+                        <button class="btn btn-sm btn-outline-danger" type="button" t-on-click="loadDashboard">
+                            <i class="fa fa-refresh me-1"/>Try Again
                         </button>
                     </div>
                 </div>
             </t>
-
             <t t-else="">
-                <div class="o_school_section_heading mb-3">
-                    <h2>Overview</h2>
-                </div>
+                <!-- Key numbers across the whole school -->
+                <section class="o_school_metrics_grid" aria-label="School key figures">
+                    <button type="button" class="o_school_metric_card metric_students" t-on-click="openStudents">
+                        <span class="o_school_metric_icon"><i class="fa fa-users"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Total Students</span>
+                            <strong t-esc="state.stats.students"/>
+                            <small>All student records</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                    <button type="button" class="o_school_metric_card metric_active" t-on-click="openActiveStudents">
+                        <span class="o_school_metric_icon"><i class="fa fa-user-check"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Active Students</span>
+                            <strong t-esc="state.stats.active"/>
+                            <small><t t-esc="state.stats.onHold"/> currently on hold</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                    <button type="button" class="o_school_metric_card metric_enrollment" t-on-click="openActiveEnrollments">
+                        <span class="o_school_metric_icon"><i class="fa fa-address-card"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Active Enrollments</span>
+                            <strong t-esc="state.stats.activeEnrollments"/>
+                            <small>Approved and enrolled</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                    <button type="button" class="o_school_metric_card metric_majors" t-on-click="openMajors">
+                        <span class="o_school_metric_icon"><i class="fa fa-sitemap"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Active Majors</span>
+                            <strong t-esc="state.stats.majors"/>
+                            <small>Programmes available</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                    <button type="button" class="o_school_metric_card metric_subjects" t-on-click="openSubjects">
+                        <span class="o_school_metric_icon"><i class="fa fa-book"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Active Subjects</span>
+                            <strong t-esc="state.stats.subjects"/>
+                            <small>Across all Majors</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                    <button type="button" class="o_school_metric_card metric_teachers" t-on-click="openTeachers">
+                        <span class="o_school_metric_icon"><i class="fa fa-chalkboard-teacher"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Teachers</span>
+                            <strong t-esc="state.stats.teachers"/>
+                            <small>Active teaching staff</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                    <button type="button" class="o_school_metric_card metric_classrooms" t-on-click="openClassrooms">
+                        <span class="o_school_metric_icon"><i class="fa fa-building"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Classrooms</span>
+                            <strong t-esc="state.stats.classrooms"/>
+                            <small>Active learning spaces</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                    <button type="button" class="o_school_metric_card metric_scores" t-on-click="openGradedScores">
+                        <span class="o_school_metric_icon"><i class="fa fa-bar-chart"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Graded Score Entries</span>
+                            <strong t-esc="state.stats.gradedScores"/>
+                            <small>Finalized score entries</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                    <button type="button" class="o_school_metric_card metric_makeup" t-on-click="openMakeupEnrollments">
+                        <span class="o_school_metric_icon"><i class="fa fa-refresh"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Make-up Enrollments</span>
+                            <strong t-esc="state.stats.makeupEnrollments"/>
+                            <small>Approved and enrolled</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                    <button type="button" class="o_school_metric_card metric_books" t-on-click="openBooksSelected">
+                        <span class="o_school_metric_icon"><i class="fa fa-bookmark"/></span>
+                        <span class="o_school_metric_copy">
+                            <span class="o_school_metric_label">Books Selected</span>
+                            <strong t-esc="state.stats.booksSelected"/>
+                            <small>In confirmed enrollments</small>
+                        </span>
+                        <i class="fa fa-arrow-right o_school_metric_arrow"/>
+                    </button>
+                </section>
 
-                <div class="o_school_charts">
+                <!-- Daily attendance -->
+                <section class="o_school_dashboard_section">
+                    <div class="o_school_section_heading">
+                        <div>
+                            <span class="o_school_section_kicker">DAILY OPERATIONS</span>
+                            <h2>Attendance Overview</h2>
+                            <p>Attendance records prepared for today, by status and shift.</p>
+                        </div>
+                        <button type="button" class="o_school_text_button" t-on-click="openTodayAttendance">
+                            View all attendance <i class="fa fa-arrow-right ms-1"/>
+                        </button>
+                    </div>
 
-                    <section class="o_school_chart_card">
-                        <div class="o_school_chart_header">
-                            <div>
-                                <h3>Student Status</h3>
-                                <p>Distribution by current status</p>
+                    <div class="o_school_dashboard_grid two_columns">
+                        <section class="o_school_panel o_school_attendance_panel">
+                            <div class="o_school_panel_header">
+                                <div>
+                                    <h3>Today's Attendance</h3>
+                                    <p><t t-esc="state.todayAttendanceDate || 'Today'"/></p>
+                                </div>
+                                <span class="o_school_panel_icon attendance_icon"><i class="fa fa-calendar-check-o"/></span>
                             </div>
-                            <span class="o_school_chart_icon">◉</span>
-                        </div>
-
-                        <div t-if="state.statusChartError"
-                             class="o_school_chart_message">
-                            <t t-esc="state.statusChartError"/>
-                        </div>
-
-                        <t t-else="">
-                            <div class="o_school_pie_layout">
-                                <div class="o_school_pie_visual">
-                                    <div class="o_school_pie"
-                                         t-att-style="state.statusPieStyle"
-                                         role="img"
-                                         t-att-aria-label="'Student status distribution: ' + state.statusTotal + ' students'"/>
-                                    <div class="o_school_pie_total">
-                                        <strong><t t-esc="state.statusTotal"/></strong>
-                                        <span>Students</span>
+                            <div t-if="state.todayAttendanceChartError" class="o_school_chart_message">
+                                <t t-esc="state.todayAttendanceChartError"/>
+                            </div>
+                            <t t-else="">
+                                <div class="o_school_attendance_summary">
+                                    <div>
+                                        <span>Total records</span>
+                                        <strong t-esc="state.todayAttendanceTotal"/>
+                                    </div>
+                                    <div>
+                                        <span>Present + late rate</span>
+                                        <strong><t t-esc="state.todayAttendanceRate"/>%</strong>
                                     </div>
                                 </div>
-
-                                <div class="o_school_chart_legend">
-                                    <t t-foreach="state.statusChart"
-                                       t-as="item"
-                                       t-key="item.key">
-                                        <button type="button"
-                                                class="o_school_legend_item"
-                                                t-on-click="() => this.openStatus(item.key)">
-                                            <span class="o_school_legend_dot"
-                                                  t-att-style="'background-color:' + item.color"/>
-                                            <span class="o_school_legend_label">
+                                <div t-if="!state.todayAttendanceTotal" class="o_school_chart_empty">
+                                    No attendance records have been created for today yet.
+                                </div>
+                                <div t-else="" class="o_school_status_list">
+                                    <t t-foreach="state.todayAttendanceChart" t-as="item" t-key="item.key">
+                                        <button type="button" class="o_school_status_row" t-on-click="() => this.openAttendanceStatus(item.key)">
+                                            <span class="o_school_status_name">
+                                                <i t-att-style="'background-color:' + item.color"/>
                                                 <t t-esc="item.label"/>
                                             </span>
-                                            <strong><t t-esc="item.count"/></strong>
+                                            <span class="o_school_status_track">
+                                                <span t-att-style="'width:' + item.barWidth + '%; background-color:' + item.color"/>
+                                            </span>
+                                            <strong t-esc="item.count"/>
                                         </button>
                                     </t>
                                 </div>
-                            </div>
-                        </t>
-                    </section>
+                            </t>
+                        </section>
 
-                    <section id="o_school_today_attendance_chart" class="o_school_chart_card">
-                        <div class="o_school_chart_header">
-                            <div>
-                                <h3>Today's Attendance</h3>
-                                <p>
-                                    Present and absent counts for
-                                    <t t-esc="state.todayAttendanceDate || 'today'"/>
-                                </p>
-                            </div>
-                            <span class="o_school_chart_icon">✓</span>
-                        </div>
-
-                        <div t-if="state.todayAttendanceChartError"
-                             class="o_school_chart_message">
-                            <t t-esc="state.todayAttendanceChartError"/>
-                        </div>
-
-                        <t t-else="">
-                            <div class="o_school_attendance_total">
+                        <section class="o_school_panel">
+                            <div class="o_school_panel_header">
                                 <div>
-                                    <span>Total attendance records</span>
-                                    <strong><t t-esc="state.todayAttendanceTotal"/></strong>
+                                    <h3>Attendance by Shift</h3>
+                                    <p>Records grouped by classroom shift</p>
                                 </div>
-                                <button type="button"
-                                        class="o_school_attendance_view_all"
-                                        t-on-click="openTodayAttendance">
-                                    View today's records
-                                    <i class="fa fa-arrow-right ms-1"/>
-                                </button>
+                                <span class="o_school_panel_icon shift_icon"><i class="fa fa-clock-o"/></span>
                             </div>
-
-                            <div t-if="!state.todayAttendanceTotal"
-                                 class="o_school_chart_empty">
-                                No attendance records have been created for today yet.
+                            <div t-if="state.todayAttendanceChartError" class="o_school_chart_message">
+                                <t t-esc="state.todayAttendanceChartError"/>
                             </div>
-
-                            <div t-else="" class="o_school_classroom_chart o_school_attendance_chart">
-                                <t t-foreach="state.todayAttendanceChart"
-                                   t-as="item"
-                                   t-key="item.key">
-                                    <button type="button"
-                                            class="o_school_bar_row o_school_attendance_bar_row"
-                                            t-on-click="() => this.openAttendanceStatus(item.key)">
-                                        <span class="o_school_bar_name">
+                            <t t-else="">
+                                <div t-if="!state.todayAttendanceTotal" class="o_school_chart_empty">
+                                    Shift totals will appear when attendance records are created.
+                                </div>
+                                <div t-else="" class="o_school_shift_list">
+                                    <button t-foreach="state.todayShiftChart" t-as="item" t-key="item.key"
+                                            type="button" class="o_school_shift_row"
+                                            t-on-click="() => this.openAttendanceShift(item.key)">
+                                        <span class="o_school_shift_label">
+                                            <i t-if="item.key === 'morning'" class="fa fa-sun-o"/>
+                                            <i t-elif="item.key === 'afternoon'" class="fa fa-sun-o"/>
+                                            <i t-else="" class="fa fa-moon-o"/>
                                             <t t-esc="item.label"/>
                                         </span>
-
-                                        <span class="o_school_bar_track">
-                                            <span class="o_school_bar_fill"
-                                                  t-att-style="'width:' + item.barWidth + '%; background-color:' + item.color"/>
+                                        <span class="o_school_shift_track">
+                                            <span t-att-style="'width:' + item.barWidth + '%; background-color:' + item.color"/>
                                         </span>
-
-                                        <strong class="o_school_bar_count">
-                                            <t t-esc="item.count"/>
-                                        </strong>
+                                        <strong t-esc="item.count"/>
                                     </button>
-                                </t>
-                            </div>
-                        </t>
-                    </section>
-
-                    <section class="o_school_chart_card o_school_chart_wide">
-                        <div class="o_school_chart_header">
-                            <div>
-                                <h3>Monthly Enrollment Trend</h3>
-                                <p>Enrollment records over the last 12 months</p>
-                            </div>
-                            <span class="o_school_chart_icon">↗</span>
-                        </div>
-
-                        <div t-if="state.monthlyChartError"
-                             class="o_school_chart_message">
-                            <t t-esc="state.monthlyChartError"/>
-                        </div>
-
-                        <t t-else="">
-                            <div class="o_school_line_chart">
-                                <svg viewBox="0 0 600 190"
-                                     role="img"
-                                     aria-label="Monthly enrollment record counts">
-                                    <t t-foreach="state.monthlyGrid"
-                                       t-as="grid"
-                                       t-key="grid.y">
-                                        <line x1="28"
-                                              t-att-y1="grid.y"
-                                              x2="572"
-                                              t-att-y2="grid.y"
-                                              stroke="currentColor"
-                                              stroke-opacity="0.12"
-                                              stroke-dasharray="4 4"/>
-                                        <text x="20"
-                                              t-att-y="grid.y - 4"
-                                              text-anchor="end"
-                                              font-size="10"
-                                              fill="currentColor"
-                                              fill-opacity="0.65">
-                                            <t t-esc="grid.label"/>
-                                        </text>
-                                    </t>
-
-                                    <polyline t-att-points="state.monthlyPoints"
-                                              fill="none"
-                                              stroke="#4f46e5"
-                                              stroke-width="3"
-                                              stroke-linejoin="round"
-                                              stroke-linecap="round"/>
-
-                                    <t t-foreach="state.monthlyChart"
-                                       t-as="point"
-                                       t-key="point.key">
-                                        <circle t-att-cx="point.x"
-                                                t-att-cy="point.y"
-                                                r="4"
-                                                fill="#4f46e5">
-                                            <title>
-                                                <t t-esc="point.label"/>:
-                                                <t t-esc="point.count"/> enrollments
-                                            </title>
-                                        </circle>
-                                    </t>
-                                </svg>
-
-                                <div class="o_school_month_labels">
-                                    <t t-foreach="state.monthlyChart"
-                                       t-as="point"
-                                       t-key="point.key">
-                                        <span>
-                                            <t t-esc="point.label"/>
-                                        </span>
-                                    </t>
                                 </div>
-                            </div>
-                        </t>
-                    </section>
-                </div>
-
-                <div class="row g-3 mb-4">
-
-                    <div class="col-12 col-sm-6 col-xxl">
-                        <div class="o_school_stat_card o_stat_students h-100">
-                            <div class="o_school_stat_top">
-                                <div class="o_school_stat_icon">
-                                    <i class="fa fa-users"/>
-                                </div>
-                                <span class="o_school_stat_caption">
-                                    All records
-                                </span>
-                            </div>
-                            <div class="o_school_stat_label">
-                                Total Students
-                            </div>
-                            <div class="o_school_stat_value"
-                                 t-esc="state.stats.students"/>
-                            <button class="o_school_stat_link"
-                                    t-on-click="openStudents">
-                                View students
-                                <i class="fa fa-arrow-right ms-1"/>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="col-12 col-sm-6 col-xxl">
-                        <div class="o_school_stat_card o_stat_active h-100">
-                            <div class="o_school_stat_top">
-                                <div class="o_school_stat_icon">
-                                    <i class="fa fa-user-check"/>
-                                </div>
-                                <span class="o_school_stat_caption">
-                                    Currently active
-                                </span>
-                            </div>
-                            <div class="o_school_stat_label">
-                                Active Students
-                            </div>
-                            <div class="o_school_stat_value"
-                                 t-esc="state.stats.active"/>
-                            <button class="o_school_stat_link"
-                                    t-on-click="openActiveStudents">
-                                View active students
-                                <i class="fa fa-arrow-right ms-1"/>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="col-12 col-sm-6 col-xxl">
-                        <div class="o_school_stat_card o_stat_hold h-100">
-                            <div class="o_school_stat_top">
-                                <div class="o_school_stat_icon">
-                                    <i class="fa fa-pause-circle"/>
-                                </div>
-                                <span class="o_school_stat_caption">
-                                    Temporarily paused
-                                </span>
-                            </div>
-                            <div class="o_school_stat_label">
-                                Students on Hold
-                            </div>
-                            <div class="o_school_stat_value"
-                                 t-esc="state.stats.onHold"/>
-                            <button class="o_school_stat_link"
-                                    t-on-click="openStudentsOnHold">
-                                View students on hold
-                                <i class="fa fa-arrow-right ms-1"/>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="col-12 col-sm-6 col-xxl">
-                        <div class="o_school_stat_card o_stat_teachers h-100">
-                            <div class="o_school_stat_top">
-                                <div class="o_school_stat_icon">
-                                    <i class="fa fa-chalkboard-teacher"/>
-                                </div>
-                                <span class="o_school_stat_caption">
-                                    Teaching staff
-                                </span>
-                            </div>
-                            <div class="o_school_stat_label">
-                                Teachers
-                            </div>
-                            <div class="o_school_stat_value"
-                                 t-esc="state.stats.teachers"/>
-                            <button class="o_school_stat_link"
-                                    t-on-click="openTeachers">
-                                View teachers
-                                <i class="fa fa-arrow-right ms-1"/>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="col-12 col-sm-6 col-xxl">
-                        <div class="o_school_stat_card o_stat_classrooms h-100">
-                            <div class="o_school_stat_top">
-                                <div class="o_school_stat_icon">
-                                    <i class="fa fa-building"/>
-                                </div>
-                                <span class="o_school_stat_caption">
-                                    Learning spaces
-                                </span>
-                            </div>
-                            <div class="o_school_stat_label">
-                                Classrooms
-                            </div>
-                            <div class="o_school_stat_value"
-                                 t-esc="state.stats.classrooms"/>
-                            <button class="o_school_stat_link"
-                                    t-on-click="openClassrooms">
-                                View classrooms
-                                <i class="fa fa-arrow-right ms-1"/>
-                            </button>
-                        </div>
-                    </div>
-
-                </div>
-
-                <section class="o_school_chart_card">
-                    <div class="o_school_chart_header">
-                        <div>
-                            <h3>Average Score by Subject</h3>
-                        </div>
-                        <span class="o_school_chart_icon">★</span>
-                    </div>
-
-                    <div t-if="state.averageScoreChartError"
-                         class="o_school_chart_message">
-                        <t t-esc="state.averageScoreChartError"/>
-                    </div>
-
-                    <div t-elif="!state.averageScoreChart.length"
-                         class="o_school_chart_empty">
-                        No scored subjects available yet.
-                    </div>
-
-                    <div t-else="" class="o_school_classroom_chart">
-                        <t t-foreach="state.averageScoreChart"
-                           t-as="item"
-                           t-key="item.key">
-                            <div class="o_school_bar_row o_school_score_bar_row">
-                                <span class="o_school_bar_name"
-                                      t-att-title="item.code ? item.code + ' - ' + item.name : item.name">
-                                    <t t-esc="item.name"/>
-                                </span>
-
-                                <span class="o_school_bar_track">
-                                    <span class="o_school_bar_fill o_school_score_bar_fill"
-                                          t-att-style="'width:' + item.barWidth + '%'"/>
-                                </span>
-
-                                <strong class="o_school_bar_count">
-                                    <t t-esc="item.average.toFixed(1)"/>
-                                </strong>
-                            </div>
-                        </t>
+                            </t>
+                        </section>
                     </div>
                 </section>
 
-                <div class="school-student-ranking card mt-4">
-                    <div class="card-header d-flex align-items-center justify-content-between">
-                        <h5 class="mb-0">
-                            <i class="fa fa-trophy me-2"/>
-                            Top 10 Students
-                        </h5>
-                        <span class="text-muted small">
-                            Overall average
-                        </span>
+                <!-- Enrollment activity -->
+                <section class="o_school_dashboard_section">
+                    <div class="o_school_section_heading">
+                        <div>
+                            <span class="o_school_section_kicker">ENROLLMENT ACTIVITY</span>
+                            <h2>Enrollment Trend</h2>
+                            <p>New enrollment records over the last 12 months.</p>
+                        </div>
                     </div>
-
-                    <div class="card-body">
-                        <t t-if="state.studentRankingError">
-                            <div class="alert alert-warning mb-0" role="alert">
-                                <t t-esc="state.studentRankingError"/>
+                    <section class="o_school_panel o_school_trend_panel">
+                        <div t-if="state.monthlyChartError" class="o_school_chart_message">
+                            <t t-esc="state.monthlyChartError"/>
+                        </div>
+                        <t t-else="">
+                            <div class="o_school_line_chart">
+                                <svg viewBox="0 0 600 190" role="img" aria-label="Monthly enrollment record counts">
+                                    <t t-foreach="state.monthlyGrid" t-as="grid" t-key="grid.y">
+                                        <line x1="28" t-att-y1="grid.y" x2="572" t-att-y2="grid.y"
+                                              stroke="currentColor" stroke-opacity="0.12" stroke-dasharray="4 4"/>
+                                        <text x="20" t-att-y="grid.y - 4" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.65">
+                                            <t t-esc="grid.label"/>
+                                        </text>
+                                    </t>
+                                    <polyline t-att-points="state.monthlyPoints" fill="none" stroke="#4f46e5"
+                                              stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+                                    <t t-foreach="state.monthlyChart" t-as="point" t-key="point.key">
+                                        <circle t-att-cx="point.x" t-att-cy="point.y" r="4" fill="#4f46e5">
+                                            <title><t t-esc="point.label"/>: <t t-esc="point.count"/> enrollments</title>
+                                        </circle>
+                                    </t>
+                                </svg>
+                                <div class="o_school_month_labels">
+                                    <t t-foreach="state.monthlyChart" t-as="point" t-key="point.key">
+                                        <span t-esc="point.label"/>
+                                    </t>
+                                </div>
                             </div>
                         </t>
+                    </section>
+                </section>
 
-                        <t t-elif="state.studentRanking.length">
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle mb-0">
+                <!-- Programmes and curriculum -->
+                <section class="o_school_dashboard_section">
+                    <div class="o_school_section_heading">
+                        <div>
+                            <span class="o_school_section_kicker">ACADEMIC STRUCTURE</span>
+                            <h2>Majors &amp; Curriculum</h2>
+                            <p>See student distribution and subject coverage across each programme.</p>
+                        </div>
+                        <div class="o_school_section_actions">
+                            <button type="button" class="o_school_text_button" t-on-click="openMajors">Manage Majors</button>
+                            <button type="button" class="o_school_text_button" t-on-click="openSubjects">View Subjects</button>
+                        </div>
+                    </div>
+                    <div class="o_school_dashboard_grid three_columns">
+                        <section class="o_school_panel">
+                            <div class="o_school_panel_header">
+                                <div>
+                                    <h3>Active Students by Major</h3>
+                                    <p>Distinct students with active enrollments</p>
+                                </div>
+                                <span class="o_school_panel_icon major_icon"><i class="fa fa-sitemap"/></span>
+                            </div>
+                            <div t-if="state.majorEnrollmentChartError" class="o_school_chart_message">
+                                <t t-esc="state.majorEnrollmentChartError"/>
+                            </div>
+                            <div t-elif="!state.majorEnrollmentChart.length" class="o_school_chart_empty">
+                                No active Major enrollments are available yet.
+                            </div>
+                            <div t-else="" class="o_school_compact_bars">
+                                <div t-foreach="state.majorEnrollmentChart" t-as="item" t-key="item.key" class="o_school_compact_bar_row">
+                                    <div class="o_school_compact_bar_top">
+                                        <span t-att-title="item.name" t-esc="item.name"/>
+                                        <strong t-esc="item.count"/>
+                                    </div>
+                                    <div class="o_school_compact_track">
+                                        <span t-att-style="'width:' + item.barWidth + '%; background-color:' + item.color"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="o_school_panel">
+                            <div class="o_school_panel_header">
+                                <div>
+                                    <h3>Subject Coverage</h3>
+                                    <p>Active subjects grouped by Major and year</p>
+                                </div>
+                                <span class="o_school_panel_icon subject_icon"><i class="fa fa-book"/></span>
+                            </div>
+                            <div t-if="state.curriculumChartError" class="o_school_chart_message">
+                                <t t-esc="state.curriculumChartError"/>
+                            </div>
+                            <div t-elif="!state.curriculumChart.length" class="o_school_chart_empty">
+                                No active curriculum subjects found.
+                            </div>
+                            <div t-else="" class="o_school_curriculum_list">
+                                <button t-foreach="state.curriculumChart" t-as="item" t-key="item.key"
+                                        type="button" class="o_school_curriculum_row"
+                                        t-on-click="() => this.openMajorSubjects(item.id)">
+                                    <span class="o_school_curriculum_copy">
+                                        <strong t-esc="item.name"/>
+                                        <small t-esc="item.yearSummary || 'No year allocation'"/>
+                                    </span>
+                                    <span class="o_school_curriculum_count"><t t-esc="item.total"/> subjects</span>
+                                </button>
+                            </div>
+                        </section>
+
+                        <section class="o_school_panel">
+                            <div class="o_school_panel_header">
+                                <div>
+                                    <h3>Students by Classroom</h3>
+                                    <p>Current School System class placement</p>
+                                </div>
+                                <span class="o_school_panel_icon classroom_icon"><i class="fa fa-building"/></span>
+                            </div>
+                            <div t-if="state.classroomChartError" class="o_school_chart_message">
+                                <t t-esc="state.classroomChartError"/>
+                            </div>
+                            <div t-elif="!state.classroomChart.length" class="o_school_chart_empty">
+                                No classrooms are available yet.
+                            </div>
+                            <div t-else="" class="o_school_compact_bars">
+                                <button t-foreach="state.classroomChart" t-as="item" t-key="item.id"
+                                        type="button" class="o_school_compact_bar_row o_school_compact_bar_button"
+                                        t-on-click="() => this.openClassroom(item.id)">
+                                    <span class="o_school_compact_bar_top">
+                                        <span t-esc="item.name"/>
+                                        <strong t-esc="item.count"/>
+                                    </span>
+                                    <span class="o_school_compact_track">
+                                        <span t-att-style="'width:' + item.barHeight + '%'"/>
+                                    </span>
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+
+                <!-- Academic results -->
+                <section class="o_school_dashboard_section">
+                    <div class="o_school_section_heading">
+                        <div>
+                            <span class="o_school_section_kicker">ACADEMIC RESULTS</span>
+                            <h2>Scores &amp; Performance</h2>
+                            <p>Performance analytics are calculated from finalized score entries.</p>
+                        </div>
+                        <button type="button" class="o_school_text_button" t-on-click="openScores">
+                            Open Scores <i class="fa fa-arrow-right ms-1"/>
+                        </button>
+                    </div>
+                    <div class="o_school_dashboard_grid three_columns">
+                        <section class="o_school_panel">
+                            <div class="o_school_panel_header">
+                                <div>
+                                    <h3>Average Score by Subject</h3>
+                                    <p>Average finalized score, out of 100</p>
+                                </div>
+                                <span class="o_school_panel_icon score_icon"><i class="fa fa-line-chart"/></span>
+                            </div>
+                            <div t-if="state.averageScoreChartError" class="o_school_chart_message">
+                                <t t-esc="state.averageScoreChartError"/>
+                            </div>
+                            <div t-elif="!state.averageScoreChart.length" class="o_school_chart_empty">
+                                No finalized subject scores are available yet.
+                            </div>
+                            <div t-else="" class="o_school_compact_bars">
+                                <div t-foreach="state.averageScoreChart" t-as="item" t-key="item.key" class="o_school_compact_bar_row">
+                                    <div class="o_school_compact_bar_top">
+                                        <span t-att-title="item.name" t-esc="item.name"/>
+                                        <strong><t t-esc="item.average.toFixed(1)"/>%</strong>
+                                    </div>
+                                    <div class="o_school_compact_track">
+                                        <span t-att-style="'width:' + item.barWidth + '%; background-color:#4f46e5'"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="o_school_panel">
+                            <div class="o_school_panel_header">
+                                <div>
+                                    <h3>Grade Distribution</h3>
+                                    <p>Finalized subject grades</p>
+                                </div>
+                                <span class="o_school_panel_icon grade_icon"><i class="fa fa-certificate"/></span>
+                            </div>
+                            <div t-if="state.gradeChartError" class="o_school_chart_message">
+                                <t t-esc="state.gradeChartError"/>
+                            </div>
+                            <div t-elif="!state.gradeTotal" class="o_school_chart_empty">
+                                No finalized grades available yet.
+                            </div>
+                            <div t-else="" class="o_school_grade_layout">
+                                <div class="o_school_grade_donut" t-att-style="'background:' + state.gradeDonutStyle">
+                                    <div class="o_school_grade_hole">
+                                        <strong t-esc="state.gradeTotal"/>
+                                        <span>Grades</span>
+                                    </div>
+                                </div>
+                                <div class="o_school_grade_legend">
+                                    <div t-foreach="state.gradeChart" t-as="item" t-key="item.key" class="o_school_grade_item">
+                                        <span><i t-att-style="'background-color:' + item.color"/><t t-esc="item.label"/></span>
+                                        <strong t-esc="item.count"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="o_school_panel">
+                            <div class="o_school_panel_header">
+                                <div>
+                                    <h3>Student Status</h3>
+                                    <p>Current student record distribution</p>
+                                </div>
+                                <span class="o_school_panel_icon major_icon"><i class="fa fa-pie-chart"/></span>
+                            </div>
+                            <div t-if="state.statusChartError" class="o_school_chart_message">
+                                <t t-esc="state.statusChartError"/>
+                            </div>
+                            <div t-elif="!state.statusTotal" class="o_school_chart_empty">
+                                No student status records are available.
+                            </div>
+                            <div t-else="" class="o_school_status_pie_layout">
+                                <div class="o_school_status_pie" t-att-style="state.statusPieStyle">
+                                    <div class="o_school_status_pie_hole">
+                                        <strong t-esc="state.statusTotal"/>
+                                        <span>Students</span>
+                                    </div>
+                                </div>
+                                <div class="o_school_status_pie_legend">
+                                    <button t-foreach="state.statusChart" t-as="item" t-key="item.key"
+                                            type="button" class="o_school_status_pie_item"
+                                            t-on-click="() => this.openStatus(item.key)">
+                                        <span><i t-att-style="'background-color:' + item.color"/><t t-esc="item.label"/></span>
+                                        <strong t-esc="item.count"/>
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+
+                <!-- Student highlights -->
+                <section class="o_school_dashboard_section">
+                    <div class="o_school_section_heading">
+                        <div>
+                            <span class="o_school_section_kicker">STUDENT HIGHLIGHTS</span>
+                            <h2>Student Records</h2>
+                            <p>Recent student records and leading academic performers.</p>
+                        </div>
+                    </div>
+                    <div class="o_school_dashboard_grid two_columns">
+                        <section class="o_school_panel o_school_table_panel">
+                            <div class="o_school_panel_header">
+                                <div>
+                                    <h3><i class="fa fa-trophy me-2"/>Top 10 Students</h3>
+                                    <p>Overall average across distinct finalized subjects</p>
+                                </div>
+                            </div>
+                            <div t-if="state.studentRankingError" class="o_school_chart_message">
+                                <t t-esc="state.studentRankingError"/>
+                            </div>
+                            <div t-elif="!state.studentRanking.length" class="o_school_chart_empty">
+                                No finalized student scores are available for ranking.
+                            </div>
+                            <div t-else="" class="table-responsive">
+                                <table class="table o_school_table mb-0">
                                     <thead>
-                                        <tr>
-                                            <th scope="col">Rank</th>
-                                            <th scope="col">Student ID</th>
-                                            <th scope="col">Student Name</th>
-                                            <th scope="col" class="text-end">
-                                                Average Score
-                                            </th>
-                                            <th scope="col" class="text-end">
-                                                Subjects
-                                            </th>
-                                        </tr>
+                                        <tr><th>Rank</th><th>Student</th><th class="text-end">Average</th><th class="text-end">Subjects</th></tr>
                                     </thead>
-
                                     <tbody>
-                                        <t t-foreach="state.studentRanking"
-                                           t-as="student"
-                                           t-key="student.id">
-                                            <tr>
-                                                <td>
-                                                    <span t-if="student.rank === 1"
-                                                          class="fw-bold text-warning">
-                                                        <i class="fa fa-trophy me-1"/>
-                                                        1
-                                                    </span>
-                                                    <span t-elif="student.rank === 2"
-                                                          class="fw-semibold">
-                                                        2
-                                                    </span>
-                                                    <span t-elif="student.rank === 3"
-                                                          class="fw-semibold">
-                                                        3
-                                                    </span>
-                                                    <span t-else="">
-                                                        <t t-esc="student.rank"/>
-                                                    </span>
-                                                </td>
-
-                                                <td>
-                                                    <t t-esc="student.studentCode || '—'"/>
-                                                </td>
-
-                                                <td class="fw-semibold">
-                                                    <t t-esc="student.name"/>
-                                                </td>
-
-                                                <td class="text-end fw-bold">
-                                                    <t t-esc="student.average.toFixed(2)"/>
-                                                </td>
-
-                                                <td class="text-end">
-                                                    <t t-esc="student.subjectCount"/>
-                                                </td>
-                                            </tr>
-                                        </t>
+                                        <tr t-foreach="state.studentRanking" t-as="student" t-key="student.id">
+                                            <td>
+                                                <span t-if="student.rank === 1" class="o_school_rank_first"><i class="fa fa-trophy me-1"/>1</span>
+                                                <span t-else="" t-esc="student.rank"/>
+                                            </td>
+                                            <td>
+                                                <strong class="o_school_table_student" t-esc="student.name"/>
+                                                <small class="o_school_table_subtext" t-esc="student.studentCode || 'No ID'"/>
+                                            </td>
+                                            <td class="text-end"><strong t-esc="student.average.toFixed(2) + '%'"/></td>
+                                            <td class="text-end" t-esc="student.subjectCount"/>
+                                        </tr>
                                     </tbody>
                                 </table>
                             </div>
-                        </t>
+                        </section>
 
-                        <t t-else="">
-                            <div class="text-muted text-center py-4">
-                                No student scores are available for ranking.
+                        <section class="o_school_panel o_school_table_panel">
+                            <div class="o_school_panel_header">
+                                <div>
+                                    <h3><i class="fa fa-user-plus me-2"/>Recently Added Students</h3>
+                                    <p>Latest student records in School System</p>
+                                </div>
+                                <button type="button" class="o_school_text_button" t-on-click="openStudents">View all</button>
                             </div>
-                        </t>
+                            <div t-if="!state.recentStudents.length" class="o_school_chart_empty">
+                                No student records found.
+                            </div>
+                            <div t-else="" class="table-responsive">
+                                <table class="table o_school_table mb-0">
+                                    <thead>
+                                        <tr><th>Student</th><th>Class</th><th>Status</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="state.recentStudents" t-as="student" t-key="student.id">
+                                            <td>
+                                                <strong class="o_school_table_student" t-esc="student.name || 'Unnamed student'"/>
+                                                <small class="o_school_table_subtext" t-esc="student.student_id || 'No ID'"/>
+                                            </td>
+                                            <td t-esc="student.class_id ? student.class_id[1] : 'Unassigned'"/>
+                                            <td>
+                                                <span t-att-class="'o_school_status o_status_' + (student.status || 'unknown')">
+                                                    <t t-esc="statusLabel(student.status)"/>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="o_school_table_footer">Showing the 8 most recently created student records.</div>
+                        </section>
                     </div>
-                </div>
-
-                <div class="o_school_section_heading mb-3">
-                    <div>
-                        <h2>Recent Students</h2>
-                        <span>The latest student records</span>
-                    </div>
-                    <button class="btn o_school_secondary_btn"
-                            t-on-click="openScores">
-                        <i class="fa fa-bar-chart me-2"/>
-                        View Scores
-                    </button>
-                </div>
-
-                <div class="o_school_table_card">
-                    <div class="table-responsive">
-                        <table class="table o_school_table mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Student ID</th>
-                                    <th>Student Name</th>
-                                    <th>Classroom</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <t t-if="!state.recentStudents.length">
-                                    <tr>
-                                        <td colspan="4">
-                                            <div class="o_school_empty_state">
-                                                <i class="fa fa-users"/>
-                                                <p class="mb-0 mt-2">
-                                                    No student records found.
-                                                </p>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </t>
-
-                                <t t-foreach="state.recentStudents"
-                                   t-as="student"
-                                   t-key="student.id">
-                                    <tr>
-                                        <td>
-                                            <span class="o_school_student_id"
-                                                  t-esc="student.student_id || '-'"/>
-                                        </td>
-                                        <td>
-                                            <span class="o_school_student_name"
-                                                  t-esc="student.name || '-'"/>
-                                        </td>
-                                        <td>
-                                            <t t-esc="student.class_id ? student.class_id[1] : 'Unassigned'"/>
-                                        </td>
-                                        <td>
-                                            <span t-att-class="'o_school_status o_status_' + (student.status || 'unknown')">
-                                                <t t-esc="statusLabel(student.status)"/>
-                                            </span>
-                                        </td>
-                                    </tr>
-                                </t>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="o_school_table_footer">
-                        <i class="fa fa-info-circle me-2"/>
-                        Showing up to 8 recently created student records.
-                    </div>
-                </div>
+                </section>
             </t>
         </div>
     </t>
 </templates>
-
-
-
-
-

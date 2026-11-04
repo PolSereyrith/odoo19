@@ -30,21 +30,55 @@ class SchoolStudentScore(models.Model):
         string='Effective Subject Scores',
     )
 
-    @api.depends('subject_score_ids', 'subject_score_ids.score', 'subject_score_ids.is_graded', 'subject_score_ids.subject_id.is_makeup', 'subject_score_ids.subject_id.subject_code')
+    @api.depends(
+        'subject_score_ids',
+        'subject_score_ids.score',
+        'subject_score_ids.is_graded',
+        'subject_score_ids.subject_id.is_makeup',
+        'subject_score_ids.subject_id.subject_code',
+        'subject_score_ids.subject_id.subject_name',
+        'subject_score_ids.subject_id.term_name',
+        # enroll_subject_id is defined by the base snapshot model. Major is
+        # an optional related field added later by enroll_system, so it must
+        # not be a dependency of this base School System compute.
+        'subject_score_ids.subject_id.enroll_subject_id',
+    )
     def _compute_effective_subject_score_ids(self):
         for record in self:
             lines = record.subject_score_ids
             makeup_by_code = {}
+            def subject_key(line):
+                snapshot = line.subject_id
+                source = snapshot.enroll_subject_id if snapshot else False
+                # This integer reference exists in the base School System and
+                # becomes a Many2one in Enrollment System; handle both forms.
+                source_id = source.id if hasattr(source, 'id') else source
+                major_id = (
+                    line.major_id.id
+                    if 'major_id' in line._fields and line.major_id
+                    else 0
+                )
+                # Subject codes are not guaranteed to be unique in legacy data.
+                # A make-up attempt for one subject must not hide another subject
+                # that happens to reuse the same code.
+                fallback_code = line.subject_code or ''
+                fallback_name = line.subject_name or ''
+                fallback_term = line.term_name or ''
+                return (
+                    ('source', source_id)
+                    if source_id
+                    else ('legacy', major_id, fallback_code, fallback_name, fallback_term,
+                          line.id if not (fallback_code or fallback_name) else 0)
+                )
+
             for line in lines.filtered(lambda item: item.subject_id.is_makeup):
-                code = line.subject_code or ''
-                if not code:
-                    continue
-                previous = makeup_by_code.get(code)
+                key = subject_key(line)
+                previous = makeup_by_code.get(key)
                 if not previous or line.id > previous.id:
-                    makeup_by_code[code] = line
+                    makeup_by_code[key] = line
             hidden_codes = set(makeup_by_code)
-            effective = lines.filtered(lambda item: not item.subject_id.is_makeup and (item.subject_code or '') not in hidden_codes)
-            effective |= lines.filtered(lambda item: item.subject_id.is_makeup and makeup_by_code.get(item.subject_code or '') == item)
+            effective = lines.filtered(lambda item: not item.subject_id.is_makeup and subject_key(item) not in hidden_codes)
+            effective |= lines.filtered(lambda item: item.subject_id.is_makeup and makeup_by_code.get(subject_key(item)) == item)
             record.effective_subject_score_ids = effective
 
     _unique_student = models.Constraint(

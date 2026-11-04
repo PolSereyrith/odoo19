@@ -1,17 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <odoo>
-
     <record id="view_enroll_subject_list" model="ir.ui.view">
         <field name="name">enroll.subject.list</field>
         <field name="model">enroll.subject</field>
         <field name="arch" type="xml">
-            <list string="Subjects">
+            <list string="Subject Catalog" default_order="major_id, year_level, code">
                 <field name="code"/>
                 <field name="name"/>
+                <field name="major_id"/>
                 <field name="year_level"/>
-                <field name="active"/>
+                <field name="active" widget="boolean_toggle"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_enroll_subject_search" model="ir.ui.view">
+        <field name="name">enroll.subject.search</field>
+        <field name="model">enroll.subject</field>
+        <field name="arch" type="xml">
+            <search string="Subject Catalog">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="major_id"/>
+                <field name="year_level"/>
+                <filter name="active_subjects" string="Active" domain="[('active', '=', True)]"/>
+                <filter name="inactive_subjects" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_major" string="Major" context="{'group_by': 'major_id'}"/>
+                    <filter name="group_year" string="Academic Year" context="{'group_by': 'year_level'}"/>
+                </group>
+            </search>
         </field>
     </record>
 
@@ -21,37 +39,30 @@
         <field name="arch" type="xml">
             <form string="Subject">
                 <sheet>
-
                     <div class="oe_title">
-                        <h1>
-                            <field name="name"/>
-                        </h1>
+                        <label for="name" string="Subject Name"/>
+                        <h1><field name="name" placeholder="Subject name"/></h1>
                     </div>
-
                     <group>
-                        <group>
+                        <group string="Subject Details">
                             <field name="code"/>
+                            <field name="major_id" required="1" options="{'no_create': True}"/>
                             <field name="year_level"/>
                         </group>
-
-                        <group>
+                        <group string="Availability">
                             <field name="active"/>
                         </group>
                     </group>
-
-                    <group>
-                        <field name="description"/>
-                    </group>
-
+                    <group string="Description"><field name="description" placeholder="Subject overview and learning outcomes..."/></group>
                 </sheet>
             </form>
         </field>
     </record>
 
     <record id="action_enroll_subject" model="ir.actions.act_window">
-        <field name="name">Subjects</field>
+        <field name="name">Subject Catalog</field>
         <field name="res_model">enroll.subject</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_enroll_subject_search"/>
     </record>
-
 </odoo>

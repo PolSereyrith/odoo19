@@ -148,7 +148,7 @@
         <field name="model">school.student.score.line</field>
         <field name="arch" type="xml">
             <list string="Scores" editable="bottom" create="0" delete="0" default_order="term_name, subject_code" decoration-muted="not is_graded">
-                <!-- Students are shown once in the default group header. -->
+                <field name="student_id" string="Student" readonly="1"/>
                 <field name="student_id_number" optional="hide" readonly="1"/>
                 <field name="subject_code" readonly="1"/>
                 <field name="subject_name" readonly="1"/>

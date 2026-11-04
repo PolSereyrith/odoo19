@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_school_classroom_form_attendance_subjects" model="ir.ui.view">
+        <field name="name">school.attendance.shift.popup.subjects</field>
+        <field name="model">school.attendance</field>
+        <field name="active" eval="True"/>
+        <field name="inherit_id" ref="school_system.view_school_attendance_shift_popup_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='student_id']" position="after">
+                <field name="student_subject_id" string="Enrolled Subject"
+                       domain="[('student_id', '=', student_id), ('class_id', '=', context.get('default_class_id')), ('shift', '=', context.get('default_shift')), ('active', '=', True)]"
+                       options="{'no_create': True}"/>
+                <field name="major_id" string="Major" optional="show" readonly="1"/>
+                <field name="teacher_id" string="Subject Teacher" optional="hide" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_school_attendance_search_academic" model="ir.ui.view">
+        <field name="name">school.attendance.search.academic</field>
+        <field name="model">school.attendance</field>
+        <field name="arch" type="xml">
+            <search string="Subject Attendance">
+                <field name="student_id"/>
+                <field name="subject_name" string="Subject"/>
+                <field name="major_id"/>
+                <field name="teacher_id" string="Subject Teacher"/>
+                <field name="class_id"/>
+                <field name="shift"/>
+                <field name="date"/>
+                <filter name="present" string="Present" domain="[('status', '=', 'present')]"/>
+                <filter name="absent" string="Absent" domain="[('status', '=', 'absent')]"/>
+                <filter name="late" string="Late" domain="[('status', '=', 'late')]"/>
+                <filter name="excused" string="Excused" domain="[('status', '=', 'excused')]"/>
+                <group>
+                    <filter name="group_by_date" string="Date" context="{'group_by': 'date'}"/>
+                    <filter name="group_by_student" string="Student" context="{'group_by': 'student_id'}"/>
+                    <filter name="group_by_subject" string="Subject" context="{'group_by': 'subject_id'}"/>
+                    <filter name="group_by_status" string="Status" context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_school_attendance_list_subject_details" model="ir.ui.view">
+        <field name="name">school.attendance.list.subject.details</field>
+        <field name="model">school.attendance</field>
+        <field name="inherit_id" ref="school_system.view_school_attendance_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='student_id']" position="after">
+                <field name="subject_name" string="Subject" optional="show" readonly="1"/>
+                <field name="major_id" string="Major" optional="show" readonly="1"/>
+                <field name="teacher_id" string="Subject Teacher" optional="hide" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+
+    <record id="view_school_attendance_form_subject_details" model="ir.ui.view">
+        <field name="name">school.attendance.form.subject.details</field>
+        <field name="model">school.attendance</field>
+        <field name="inherit_id" ref="school_system.view_school_attendance_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet/group/field[@name='student_id']" position="after">
+                <field name="subject_name" string="Subject" readonly="1"/>
+                <field name="major_id" string="Major" readonly="1"/>
+                <field name="teacher_id" string="Subject Teacher" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -1,24 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <odoo>
+    <record id="view_enroll_enrollment_search" model="ir.ui.view">
+        <field name="name">enroll.enrollment.search</field>
+        <field name="model">enroll.enrollment</field>
+        <field name="arch" type="xml">
+            <search string="Enrollment Register">
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="major_id"/>
+                <field name="term_id"/>
+                <field name="class_id"/>
+                <filter name="regular" string="Regular Enrollment" domain="[('is_makeup', '=', False)]"/>
+                <filter name="makeup" string="Make-up Enrollment" domain="[('is_makeup', '=', True)]"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('status', '=', 'draft')]"/>
+                <filter name="submitted" string="Submitted" domain="[('status', '=', 'submitted')]"/>
+                <filter name="enrolled" string="Enrolled" domain="[('status', '=', 'enrolled')]"/>
+                <filter name="completed" string="Completed" domain="[('status', '=', 'completed')]"/>
+                <field name="enrollment_type" string="Enrollment Type"/>
+                <searchpanel>
+                    <field name="major_id" select="multi" string="Major"/>
+                    <field name="enrollment_type" select="one" string="Enrollment Type"/>
+                </searchpanel>
+                <group>
+                    <filter name="group_major" string="Major" context="{'group_by': 'major_id'}"/>
+                    <filter name="group_term" string="Academic Term" context="{'group_by': 'term_id'}"/>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_enroll_enrollment_kanban" model="ir.ui.view">
+        <field name="name">enroll.enrollment.kanban</field>
+        <field name="model">enroll.enrollment</field>
+        <field name="arch" type="xml">
+            <kanban class="o_enroll_record_kanban" default_order="enrollment_date desc">
+                <field name="id"/><field name="name"/><field name="student_id"/>
+                <field name="major_id"/><field name="term_id"/><field name="status"/>
+                <field name="total_amount"/><field name="currency_id"/><field name="is_makeup"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="o_enroll_record_card">
+                            <div class="o_enroll_record_top">
+                                <strong t-esc="record.name.value or 'Enrollment'"/>
+                                <span t-attf-class="o_enroll_status o_enroll_status_{{ record.status.raw_value }}" t-esc="record.status.value"/>
+                            </div>
+                            <div class="o_enroll_record_body">
+                                <h3 t-esc="record.student_id.value or 'Student not selected'"/>
+                                <div class="o_enroll_record_major"><i class="fa fa-graduation-cap me-2"/><t t-esc="record.major_id.value or 'Major not selected'"/></div>
+                                <div class="o_enroll_record_meta"><span><i class="fa fa-calendar me-1"/><t t-esc="record.term_id.value or 'No term'"/></span><span t-if="record.is_makeup.raw_value" class="o_enroll_pill">Make-up</span></div>
+                                <div class="o_enroll_record_total"><span>Receipt total</span><strong><field name="total_amount" widget="monetary"/></strong></div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
 
     <record id="view_enroll_enrollment_list" model="ir.ui.view">
         <field name="name">enroll.enrollment.list</field>
         <field name="model">enroll.enrollment</field>
         <field name="arch" type="xml">
-
-            <list default_order="name asc">
+            <list string="Enrollment Register" default_order="enrollment_date desc">
                 <field name="name"/>
                 <field name="student_id"/>
+                <field name="major_id"/>
                 <field name="term_id"/>
-                <field name="is_makeup"/>
-                <field name="enrollment_date_display" string="Enrollment Date"/>
-                <field name="shift"/>
-                <field name="class_id"/>
-                <field name="teacher_id" readonly="1"/>
-                <field name="status"/>
+                <field name="enrollment_date"/>
+                <field name="class_id" optional="show"/>
+                <field name="shift" optional="show"/>
+                <field name="is_makeup" widget="boolean_toggle" optional="hide"/>
+                <field name="total_amount" widget="monetary" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="status" widget="badge" decoration-success="status in ['enrolled', 'completed']" decoration-warning="status in ['submitted', 'approved']" decoration-danger="status == 'rejected'"/>
             </list>
-
         </field>
     </record>
 
@@ -26,144 +83,99 @@
         <field name="name">enroll.enrollment.form</field>
         <field name="model">enroll.enrollment</field>
         <field name="arch" type="xml">
-
-            <form>
-
+            <form string="Major Enrollment" class="o_enroll_record_form">
                 <header>
-
-                    <button
-                        name="action_submit"
-                        string="Submit"
-                        type="object"
-                        class="btn-primary"
-                        invisible="status != 'draft'"
-                    />
-
-                    <button
-                        name="action_approve"
-                        string="Approve"
-                        type="object"
-                        class="btn-primary"
-                        invisible="status != 'submitted'"
-                    />
-
-                    <button
-                        name="action_enroll"
-                        string="Enroll"
-                        type="object"
-                        class="btn-primary"
-                        invisible="status != 'approved'"
-                    />
-
-                    <button
-                        name="action_reject"
-                        string="Reject"
-                        type="object"
-                        class="btn-secondary"
-                        invisible="status not in ('submitted', 'approved')"
-                    />
-
-                    <button
-                        name="action_reset_to_draft"
-                        string="Reset to Draft"
-                        type="object"
-                        class="btn-secondary"
-                        invisible="status != 'rejected'"
-                    />
-
-                    <field
-                        name="status"
-                        widget="statusbar"
-                        statusbar_visible="draft,submitted,approved,enrolled,completed"
-                    />
-
+                    <button name="action_view_receipt_pdf" string="View PDF" type="object" class="btn-secondary" icon="fa-eye" invisible="not major_id"/>
+                    <button name="action_print_receipt_pdf" string="Print PDF" type="object" class="btn-secondary" icon="fa-print" invisible="not major_id"/>
+                    <button name="action_submit" string="Submit" type="object" class="btn-primary" invisible="status != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary" invisible="status != 'submitted'"/>
+                    <button name="action_enroll" string="Enroll" type="object" class="btn-primary" invisible="status != 'approved'"/>
+                    <button name="action_reject" string="Reject" type="object" class="btn-secondary" invisible="status not in ('submitted', 'approved')"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object" class="btn-secondary" invisible="status != 'rejected'"/>
+                    <field name="status" widget="statusbar" statusbar_visible="draft,submitted,approved,enrolled,completed"/>
                 </header>
-
-
                 <sheet>
-
                     <div class="oe_title">
-
-                        <h1>
-                            <field name="name"/>
-                        </h1>
-
+                        <label for="name" string="Enrollment Reference"/>
+                        <h1><field name="name"/></h1>
                     </div>
-
+                    <div class="o_enroll_record_summary">
+                        <div><span>Major</span><strong><field name="major_id" readonly="status not in ('draft', 'submitted')" domain="([('id', 'in', makeup_major_ids)] if is_makeup else [('active', '=', True)])" options="{'no_create': True}"/></strong></div>
+                        <div><span>Student</span><strong><field name="student_id" readonly="status != 'draft'"/></strong></div>
+                        <div><span>Receipt Total</span><strong><field name="total_amount" widget="monetary" readonly="1"/></strong></div>
+                    </div>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="major_text_books_available" invisible="1"/>
+                    <field name="major_dormitory_available" invisible="1"/>
+                    <field name="term_year_level" invisible="1"/>
+                    <field name="student_year_level" invisible="1"/>
+                    <field name="eligible_term_ids" invisible="1"/>
+                    <field name="makeup_term_ids" invisible="1"/>
+                    <field name="makeup_candidate_line_ids" invisible="1"/>
+                    <field name="makeup_major_ids" invisible="1"/>
                     <group>
-
-                        <group string="Enrollment Information">
-
+                        <group string="Academic Registration">
                             <field name="student_id" readonly="status != 'draft'"/>
+                            <field name="major_id" readonly="status not in ('draft', 'submitted')" domain="([('id', 'in', makeup_major_ids)] if is_makeup else [('active', '=', True)])" options="{'no_create': True}"/>
                             <field name="is_makeup" readonly="status != 'draft'"/>
-                            <field name="failed_subject_line_id"
-                                   invisible="not is_makeup"
-                                   readonly="status != 'draft'"
-                                   domain="[('is_graded', '=', True), ('score', '&lt;', 50), ('score_id.student_id.enrollment_student_id', '=', student_id)]"/>
-                            <field name="makeup_term_ids" invisible="1"/>
-                            <field name="eligible_term_ids" invisible="1"/>
-                            <field name="term_id"
-                                   readonly="status != 'draft'"
-                                   domain="([('id', 'in', makeup_term_ids)] if is_makeup else [('id', 'in', eligible_term_ids)])"/>
+                            <field name="failed_subject_line_id" invisible="1"/>
+                            <field name="failed_subject_line_ids" string="Failed Subjects to Retake" widget="many2many_tags" invisible="not is_makeup" readonly="status != 'draft'" domain="[('id', 'in', makeup_candidate_line_ids), ('major_id', '=', major_id)]" options="{'no_create': True, 'no_create_edit': True}" placeholder="Choose one or more failed subjects from the selected Major" help="All selected failed subjects in one make-up enrollment must belong to the same Major and year level."/>
+                            <field name="term_id" readonly="status != 'draft'" domain="([('id', 'in', makeup_term_ids)] if is_makeup else [('id', 'in', eligible_term_ids)])"/>
                             <field name="term_stage_display" readonly="1"/>
-                            <field name="term_year_level" invisible="1"/>
-                            <field name="student_year_level" invisible="1"/>
                             <field name="enrollment_date_display" readonly="1"/>
-
                         </group>
-
-                            <group string="School Information">
-                                <field name="shift" readonly="status not in ('draft', 'submitted')"/>
-                                <field name="class_id"
-                                       readonly="status not in ('draft', 'submitted')"
-                                       domain="[('active', '=', True), ('year_level', '=', term_year_level)]"/>
-                                <field name="teacher_id" readonly="1" force_save="1"/>
-                            </group>
-
+                        <group string="Class Placement">
+                            <field name="shift" readonly="status not in ('draft', 'submitted')"/>
+                            <field name="class_id" readonly="status not in ('draft', 'submitted')" domain="[('active', '=', True), ('year_level', '=', term_year_level), '|', ('major_id', '=', False), ('major_id', '=', major_id)]"/>
+                        </group>
                     </group>
-
                     <notebook>
-
-                            <page string="Subjects &amp; Schedules">
-                                <field name="line_ids"
-                                       readonly="status not in ('draft', 'submitted')">
-
-                                    <list create="0" edit="0" delete="0">
-
-                                        <field name="subject_id" readonly="1"
-                                               domain="[('year_level', '=', parent.term_year_level),
-                                                        ('active', '=', True)]"/>
-
-                                        <field name="schedule_display"
-                                               string="Schedules"
-                                               readonly="1"/>
-
-                                    </list>
-
-                                </field>
-                            </page>
-
-                        <page string="Notes">
-
-                            <field name="notes"/>
-
+                        <page string="Curriculum &amp; Schedule">
+                            <field name="line_ids" readonly="status not in ('draft', 'submitted')">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="subject_id" readonly="1"/>
+                                    <field name="teacher_id" string="Subject Teacher" readonly="1"/>
+                                    <field name="schedule_only_display" string="Weekly Schedule" widget="html" readonly="1" class="o_weekly_schedule_badges"/>
+                                </list>
+                            </field>
                         </page>
-
+                        <page string="Fees &amp; Receipt">
+                            <div class="o_enroll_fee_panel">
+                                <div class="o_enroll_fee_row"><span>Major fee</span><field name="major_price"/></div>
+                                <div class="o_enroll_fee_books" invisible="not major_text_books_available">
+                                    <div class="o_enroll_fee_books_title">Books to purchase</div>
+                                    <div class="o_enroll_fee_books_table">
+                                        <field name="book_line_ids" nolabel="1" class="w-100"
+                                               readonly="status not in ('draft', 'submitted')">
+                                            <list editable="bottom">
+                                                <field name="book_id"
+                                                       domain="[('major_id', '=', parent.major_id), ('year_level', '=', parent.term_year_level)]"
+                                                       options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                                <field name="book_name" column_invisible="True"/>
+                                                <field name="price" widget="monetary" readonly="1"/>
+                                                <field name="currency_id" column_invisible="True"/>
+                                                <field name="year_level" string="Available Year" readonly="1"/>
+                                            </list>
+                                        </field>
+                                    </div>
+                                </div>
+                                <div class="o_enroll_fee_row" invisible="not major_dormitory_available and not dormitory_required"><span><field name="dormitory_required"/> Dormitory</span><field name="dormitory_cost" invisible="not dormitory_required"/></div>
+                                <div class="o_enroll_fee_row"><span>Other charges</span><field name="other_cost"/></div>
+                                <div class="o_enroll_fee_total"><span>Total for this Major</span><strong><field name="total_amount" widget="monetary" readonly="1"/></strong></div>
+                            </div>
+                            <p class="text-muted mt-3">Each Major enrollment produces its own separate receipt. Do not combine two Major fees into one enrollment record.</p>
+                        </page>
+                        <page string="Notes"><field name="notes" placeholder="Internal registration notes..."/></page>
                     </notebook>
-
                 </sheet>
-
             </form>
-
         </field>
     </record>
 
     <record id="action_enroll_enrollment" model="ir.actions.act_window">
-
         <field name="name">Enrollments</field>
         <field name="res_model">enroll.enrollment</field>
-        <field name="view_mode">list,form</field>
-
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_enroll_enrollment_search"/>
     </record>
-
 </odoo>

@@ -8,7 +8,7 @@
             <list>
                 <field name="code"/>
                 <field name="name"/>
-                <field name="teacher_id"/>
+                <field name="teacher_id" column_invisible="True"/>
                 <field name="student_count" string="Students"/>
                 <field name="capacity"/>
                 <field name="active"/>
@@ -23,12 +23,8 @@
             <search string="Classrooms">
                 <field name="code" string="Class Code"/>
                 <field name="name" string="Class Name"/>
-                <field name="teacher_id" string="Teacher"/>
                 <filter name="active_classrooms" string="Active" domain="[('active', '=', True)]"/>
                 <filter name="inactive_classrooms" string="Inactive" domain="[('active', '=', False)]"/>
-                <searchpanel>
-                    <field name="teacher_id" string="Teacher" select="multi" enable_counters="1"/>
-                </searchpanel>
             </search>
         </field>
     </record>
@@ -41,7 +37,6 @@
                 <field name="id"/>
                 <field name="code"/>
                 <field name="name"/>
-                <field name="teacher_id"/>
                 <field name="student_count"/>
                 <field name="capacity"/>
                 <field name="active"/>
@@ -65,10 +60,6 @@
                                 <div class="o_school_classroom_code">
                                     <i class="fa fa-hashtag me-2"/>
                                     <span t-esc="record.code.value or '-'"/>
-                                </div>
-                                <div t-if="record.teacher_id.value" class="o_school_classroom_line">
-                                    <i class="fa fa-user me-2"/>
-                                    <span t-esc="record.teacher_id.value"/>
                                 </div>
                                 <div class="o_school_classroom_line">
                                     <i class="fa fa-users me-2"/>
@@ -97,69 +88,29 @@
                             <field name="name"/>
                             <field name="code"/>
                             <field name="capacity"/>
-                            <field name="teacher_id"/>
                             <field name="active"/>
+                            <!-- Retained invisibly for compatibility with existing records and inherited views. -->
+                            <field name="teacher_id" invisible="1"/>
                         </group>
                     </group>
 
                     <notebook>
-                        <page string="Morning Shift">
-                            <field name="attendance_morning_ids"
-                                   context="{'default_class_id': id, 'default_shift': 'morning'}"
-                                   domain="[('date', '=', context_today()), ('shift', '=', 'morning')]">
-                                <list editable="bottom" default_order="date desc">
-                                    <field name="date"/>
-                                    <field name="student_id"
-                                           domain="[('subject_ids.class_id', '=', parent.id), ('subject_ids.shift', '=', 'morning')]"/>
-                                    <field name="shift" column_invisible="True"/>
-                                    <field name="status" widget="selection_badge"
-                                           decoration-success="status == 'present'"
-                                           decoration-danger="status == 'absent'"
-                                           decoration-warning="status == 'late'"
-                                           decoration-info="status == 'excused'"/>
-                                    <field name="notes" optional="hide"/>
-                                </list>
-                            </field>
+                        <page string="Notes" name="classroom_notes" class="o_school_classroom_notes_page">
+                            <div class="o_school_classroom_notes_intro">
+                                <div>
+                                    <h2 class="o_school_classroom_notes_title">
+                                        <i class="fa fa-sticky-note-o o_school_classroom_notes_title_icon" aria-hidden="true"/>
+                                        <span>&#160;Classroom Notes</span>
+                                    </h2>
+                                    <p>Keep reminders, updates, and important details for this classroom.</p>
+                                </div>
+                            </div>
+                            <div class="o_school_classroom_notes_editor">
+                                <field name="notes" nolabel="1"
+                                       placeholder="Write classroom notes, reminders, or important details here..."
+                                       class="o_school_classroom_notes_input"/>
+                            </div>
                         </page>
-
-                        <page string="Afternoon Shift">
-                            <field name="attendance_afternoon_ids"
-                                   context="{'default_class_id': id, 'default_shift': 'afternoon'}"
-                                   domain="[('date', '=', context_today()), ('shift', '=', 'afternoon')]">
-                                <list editable="bottom" default_order="date desc">
-                                    <field name="date"/>
-                                    <field name="student_id"
-                                           domain="[('subject_ids.class_id', '=', parent.id), ('subject_ids.shift', '=', 'afternoon')]"/>
-                                    <field name="shift" column_invisible="True"/>
-                                    <field name="status" widget="selection_badge"
-                                           decoration-success="status == 'present'"
-                                           decoration-danger="status == 'absent'"
-                                           decoration-warning="status == 'late'"
-                                           decoration-info="status == 'excused'"/>
-                                    <field name="notes" optional="hide"/>
-                                </list>
-                            </field>
-                        </page>
-
-                        <page string="Night Shift">
-                            <field name="attendance_night_ids"
-                                   context="{'default_class_id': id, 'default_shift': 'night'}"
-                                   domain="[('date', '=', context_today()), ('shift', '=', 'night')]">
-                                <list editable="bottom" default_order="date desc">
-                                    <field name="date"/>
-                                    <field name="student_id"
-                                           domain="[('subject_ids.class_id', '=', parent.id), ('subject_ids.shift', '=', 'night')]"/>
-                                    <field name="shift" column_invisible="True"/>
-                                    <field name="status" widget="selection_badge"
-                                           decoration-success="status == 'present'"
-                                           decoration-danger="status == 'absent'"
-                                           decoration-warning="status == 'late'"
-                                           decoration-info="status == 'excused'"/>
-                                    <field name="notes" optional="hide"/>
-                                </list>
-                            </field>
-                        </page>
-
                     </notebook>
                 </sheet>
             </form>

@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_enroll_major_search" model="ir.ui.view">
+        <field name="name">enroll.major.search</field>
+        <field name="model">enroll.major</field>
+        <field name="arch" type="xml">
+            <search string="Majors">
+                <field name="code"/>
+                <field name="name"/>
+                <filter name="active_majors" string="Active" domain="[('active', '=', True)]"/>
+                <filter name="inactive_majors" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_by_active" string="Status" context="{'group_by': 'active'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_enroll_major_list" model="ir.ui.view">
+        <field name="name">enroll.major.list</field>
+        <field name="model">enroll.major</field>
+        <field name="arch" type="xml">
+            <list string="Academic Majors" default_order="name">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="subject_count" string="Subjects"/>
+                <field name="year_levels_display" string="Academic Years"/>
+                <field name="price" widget="monetary"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_enroll_major_kanban" model="ir.ui.view">
+        <field name="name">enroll.major.kanban</field>
+        <field name="model">enroll.major</field>
+        <field name="arch" type="xml">
+            <kanban class="o_enroll_major_kanban" default_order="name">
+                <field name="id"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="subject_count"/>
+                <field name="year_levels_display"/>
+                <field name="price"/>
+                <field name="currency_id"/>
+                <field name="active"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="o_enroll_major_card">
+                            <div class="o_enroll_major_banner">
+                                <span class="o_enroll_major_code" t-esc="record.code.value or 'MAJOR'"/>
+                                <span t-if="record.active.raw_value" class="o_enroll_status o_enroll_status_active">Active</span>
+                                <span t-else="" class="o_enroll_status o_enroll_status_inactive">Archived</span>
+                            </div>
+                            <div class="o_enroll_major_body">
+                                <h3 t-esc="record.name.value or 'Untitled Major'"/>
+                                <div class="o_enroll_major_meta">
+                                    <span><i class="fa fa-book me-1"/><t t-esc="record.subject_count.value or 0"/> subjects</span>
+                                    <span><i class="fa fa-graduation-cap me-1"/><t t-esc="record.year_levels_display.value or 'Years not assigned'"/></span>
+                                </div>
+                                <div class="o_enroll_major_fee">
+                                    <span>Programme fee</span>
+                                    <strong><field name="price" widget="monetary"/></strong>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_enroll_major_form" model="ir.ui.view">
+        <field name="name">enroll.major.form</field>
+        <field name="model">enroll.major</field>
+        <field name="arch" type="xml">
+            <form string="Academic Major" class="o_enroll_record_form o_enroll_major_form">
+                <sheet class="o_enroll_major_sheet">
+                    <div class="oe_title">
+                        <label for="name" string="Programme Name"/>
+                        <h1><field name="name" placeholder="e.g. Information Technology"/></h1>
+                    </div>
+                    <div class="o_enroll_major_form_banner">
+                        <div><span class="text-muted">Major Code</span><strong><field name="code"/></strong></div>
+                        <div><span class="text-muted">Programme Fee</span><strong><field name="price" widget="monetary"/></strong></div>
+                        <div><span class="text-muted">Duration</span><strong><field name="duration_years"/> years</strong></div>
+                    </div>
+                    <group>
+                        <group string="Programme Details">
+                            <field name="code"/>
+                            <field name="duration_years"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Tuition &amp; Fees">
+                            <field name="price" string="Major Tuition Fee"/>
+                            <field name="currency_id" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <group string="Optional Charges" col="4">
+                        <!-- Keep the availability controls together in the main Optional Charges section. -->
+                        <group col="2">
+                            <field name="text_books_available"/>
+                        </group>
+                        <group col="2">
+                            <field name="dormitory_available"/>
+                            <field name="dormitory_price" invisible="not dormitory_available"/>
+                        </group>
+                        <!-- The editable book catalogue sits on its own full-width row below Dormitory. -->
+                        <field name="book_ids" invisible="not text_books_available" nolabel="1" colspan="4" class="o_enroll_major_books_full_width">
+                            <list editable="bottom" default_order="year_level,sequence,name" limit="4">
+                                <field name="sequence" widget="handle"/>
+                                <field name="name" string="Book" placeholder="Book name or title"/>
+                                <field name="price" widget="monetary"/>
+                                <field name="currency_id" column_invisible="True"/>
+                                <field name="year_level" string="Available Year"/>
+                            </list>
+                        </field>
+                    </group>
+                    <notebook>
+                        <page string="Year 1" name="year_1_curriculum" invisible="duration_years &lt; 1">
+                            <div class="o_enroll_year_intro">
+                                <div>
+                                    <h3>Year 1 Curriculum</h3>
+                                    <p>Configure the subjects offered in Year 1 of this Major. New subjects created here are automatically linked to this Major and Year 1.</p>
+                                </div>
+                            </div>
+                            <field name="year_1_subject_ids"
+                                   domain="[('year_level', '=', '1')]"
+                                   context="{'default_major_id': id, 'default_year_level': '1', 'curriculum_year': '1'}">
+                                <list editable="bottom" default_order="code">
+                                    <field name="code" placeholder="e.g. IT101"/>
+                                    <field name="name" placeholder="Subject name"/>
+                                    <field name="year_level" readonly="1"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Year 2" name="year_2_curriculum" invisible="duration_years &lt; 2">
+                            <div class="o_enroll_year_intro">
+                                <div>
+                                    <h3>Year 2 Curriculum</h3>
+                                    <p>Configure the subjects offered in Year 2 of this Major. New subjects created here are automatically linked to this Major and Year 2.</p>
+                                </div>
+                            </div>
+                            <field name="year_2_subject_ids"
+                                   domain="[('year_level', '=', '2')]"
+                                   context="{'default_major_id': id, 'default_year_level': '2', 'curriculum_year': '2'}">
+                                <list editable="bottom" default_order="code">
+                                    <field name="code" placeholder="e.g. IT102"/>
+                                    <field name="name" placeholder="Subject name"/>
+                                    <field name="year_level" readonly="1"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Year 3" name="year_3_curriculum" invisible="duration_years &lt; 3">
+                            <div class="o_enroll_year_intro">
+                                <div>
+                                    <h3>Year 3 Curriculum</h3>
+                                    <p>Configure the subjects offered in Year 3 of this Major. New subjects created here are automatically linked to this Major and Year 3.</p>
+                                </div>
+                            </div>
+                            <field name="year_3_subject_ids"
+                                   domain="[('year_level', '=', '3')]"
+                                   context="{'default_major_id': id, 'default_year_level': '3', 'curriculum_year': '3'}">
+                                <list editable="bottom" default_order="code">
+                                    <field name="code" placeholder="e.g. IT103"/>
+                                    <field name="name" placeholder="Subject name"/>
+                                    <field name="year_level" readonly="1"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Year 4" name="year_4_curriculum" invisible="duration_years &lt; 4">
+                            <div class="o_enroll_year_intro">
+                                <div>
+                                    <h3>Year 4 Curriculum</h3>
+                                    <p>Configure the subjects offered in Year 4 of this Major. New subjects created here are automatically linked to this Major and Year 4.</p>
+                                </div>
+                            </div>
+                            <field name="year_4_subject_ids"
+                                   domain="[('year_level', '=', '4')]"
+                                   context="{'default_major_id': id, 'default_year_level': '4', 'curriculum_year': '4'}">
+                                <list editable="bottom" default_order="code">
+                                    <field name="code" placeholder="e.g. IT104"/>
+                                    <field name="name" placeholder="Subject name"/>
+                                    <field name="year_level" readonly="1"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Description"><field name="description" placeholder="Programme overview, learning outcomes, admission notes..."/></page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_enroll_major" model="ir.actions.act_window">
+        <field name="name">Majors</field>
+        <field name="res_model">enroll.major</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_enroll_major_search"/>
+    </record>
+</odoo>

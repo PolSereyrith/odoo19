@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_school_student_score_line_combined_search_major" model="ir.ui.view">
+        <field name="name">school.student.score.line.search.major</field>
+        <field name="model">school.student.score.line</field>
+        <field name="inherit_id" ref="school_system.view_school_student_score_line_combined_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search/field[@name='subject_name']" position="after">
+                <field name="major_id"/>
+                <field name="teacher_id"/>
+                <field name="class_id"/>
+                <field name="shift"/>
+            </xpath>
+            <xpath expr="//search/group" position="inside">
+                <filter name="group_by_major" string="Major" context="{'group_by': 'major_id'}"/>
+                <filter name="group_by_teacher" string="Teacher" context="{'group_by': 'teacher_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_school_student_score_line_combined_list_major" model="ir.ui.view">
+        <field name="name">school.student.score.line.list.major</field>
+        <field name="model">school.student.score.line</field>
+        <field name="inherit_id" ref="school_system.view_school_student_score_line_combined_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='subject_name']" position="after">
+                <field name="major_id" optional="show" readonly="1"/>
+                <field name="teacher_id" optional="hide" readonly="1"/>
+                <field name="class_id" optional="hide" readonly="1"/>
+                <field name="shift" optional="hide" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

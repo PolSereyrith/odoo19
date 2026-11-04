@@ -201,6 +201,59 @@ class SchoolStudent(models.Model):
             else:
                 student.teacher_id = False
 
+    def write(self, vals):
+        """Keep attendance in the student's current School System class.
+
+        Enrollment records remain unchanged: the student's current class is
+        authoritative for regular attendance. Existing attendance dated today
+        or later follows the student when their class changes; past attendance
+        remains with the classroom where it was originally recorded.
+        """
+        vals = dict(vals)
+        class_changed = 'class_id' in vals
+        previous_class_by_student = {}
+
+        if class_changed:
+            previous_class_by_student = {
+                student.id: student.class_id.id
+                for student in self
+            }
+
+            # Mirror the form onchange when class_id is changed through an
+            # import, RPC call, or another server-side workflow.
+            if 'teacher_id' not in vals:
+                new_class = (
+                    self.env['school.classroom'].browse(vals['class_id']).exists()
+                    if vals.get('class_id') else False
+                )
+                vals['teacher_id'] = (
+                    new_class.teacher_id.id
+                    if new_class and new_class.teacher_id
+                    else False
+                )
+
+        result = super().write(vals)
+
+        if class_changed and not self.env.context.get('from_enrollment_system'):
+            today = fields.Date.context_today(self)
+            Attendance = self.env['school.attendance']
+            for student in self:
+                old_class_id = previous_class_by_student.get(student.id)
+                new_class_id = student.class_id.id
+                if not old_class_id or not new_class_id or old_class_id == new_class_id:
+                    continue
+
+                # The classroom attendance tabs show today's records. Move
+                # today's and any pre-created future rows from the student's
+                # former regular classroom. Older records remain historical.
+                Attendance.search([
+                    ('student_id', '=', student.id),
+                    ('class_id', '=', old_class_id),
+                    ('date', '>=', today),
+                ]).write({'class_id': new_class_id})
+
+        return result
+
     @api.model_create_multi
     def create(self, vals_list):
         if not self.env.context.get('from_enrollment_system'):
@@ -268,29 +321,25 @@ class SchoolStudent(models.Model):
 
             return school_student
 
-        @api.model
-        def create_missing_scores(self):
-            Score = self.env['school.student.score']
 
-            students = self.search([])
-
-            created_count = 0
-
-            for student in students:
-                for subject in student.subject_ids:
-                    existing_score = Score.search(
-                        [
-                            ('student_id', '=', student.id),
-                            ('subject_id', '=', subject.id),
-                        ],
-                        limit=1,
-                    )
-
-                    if not existing_score:
-                        Score.create({
-                            'student_id': student.id,
-                            'subject_id': subject.id,
-                        })
-                        created_count += 1
-
-            return created_count
+    def _ensure_score_lines_for_subjects(self):
+        """Ensure each active student-subject snapshot has a score line."""
+        Score = self.env['school.student.score'].sudo()
+        ScoreLine = self.env['school.student.score.line'].sudo()
+        created_count = 0
+        for student in self.sudo():
+            score_record = Score.search([('student_id', '=', student.id)], limit=1)
+            if not score_record:
+                score_record = Score.create({'student_id': student.id})
+            for subject in student.subject_ids.filtered('active'):
+                existing = ScoreLine.search([
+                    ('score_id', '=', score_record.id),
+                    ('subject_id', '=', subject.id),
+                ], limit=1)
+                if not existing:
+                    ScoreLine.create({
+                        'score_id': score_record.id,
+                        'subject_id': subject.id,
+                    })
+                    created_count += 1
+        return created_count

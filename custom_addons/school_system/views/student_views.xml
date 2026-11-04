@@ -132,7 +132,7 @@
                             <field name="email"/>
                         </group>
 
-                        <group string="School Information">
+                        <group string="Major Information">
                             <field name="class_id"/>
                             <field name="teacher_id"/>
                             <field name="status" readonly="1"/>

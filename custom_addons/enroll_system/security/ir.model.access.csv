@@ -8,3 +8,6 @@ access_enroll_enrollment_line,enroll.enrollment.line,model_enroll_enrollment_lin
 access_enroll_study_hold,enroll.study.hold,model_enroll_study_hold,base.group_user,1,1,1,1
 access_enroll_schedule_user,enroll.schedule.user,model_enroll_schedule,base.group_user,1,1,1,1
 access_enroll_schedule_slot_user,enroll.schedule.slot.user,model_enroll_schedule_slot,base.group_user,1,1,1,1
+access_enroll_major,enroll.major,model_enroll_major,base.group_user,1,1,1,1
+access_enroll_major_book,enroll.major.book,model_enroll_major_book,base.group_user,1,1,1,1
+access_enroll_enrollment_book_line,enroll.enrollment.book.line,model_enroll_enrollment_book_line,base.group_user,1,1,1,1

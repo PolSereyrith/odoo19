@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 class EnrollmentStudent(models.Model):
     _name = 'enroll.student'
@@ -31,6 +32,23 @@ class EnrollmentStudent(models.Model):
         string='School Student Record ID',
         readonly=True,
         copy=False,
+    )
+
+    current_class_id = fields.Many2one(
+        'school.classroom',
+        string='Current Class',
+        readonly=True,
+        ondelete='set null',
+        index=True,
+    )
+
+    original_class_id = fields.Many2one(
+        'school.classroom',
+        string='Original Class',
+        readonly=True,
+        copy=False,
+        ondelete='restrict',
+        index=True,
     )
 
     first_name = fields.Char(
@@ -109,6 +127,22 @@ class EnrollmentStudent(models.Model):
         string='Notes',
     )
 
+    def action_add_major_enrollment(self):
+        self.ensure_one()
+        active_enrollments = self.enrollment_ids.filtered(
+            lambda item: not item.is_makeup and item.status in ('submitted', 'approved', 'enrolled')
+        )
+        if len(set(active_enrollments.mapped('major_id').ids)) >= 2:
+            raise UserError('This student already has two active majors.')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'New Major Enrollment',
+            'res_model': 'enroll.enrollment',
+            'view_mode': 'form',
+            'target': 'current',
+            'context': {'default_student_id': self.id, 'default_is_makeup': False},
+        }
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -178,9 +212,32 @@ class EnrollmentStudent(models.Model):
 
             # Update
             else:
+                update_values = dict(values)
+                # A student may have two Majors with separate class/shift
+                # schedules. Keep the School System's primary/current class
+                # stable when a second Major is enrolled; each subject snapshot
+                # below still receives that enrollment's own class.
+                if enrollment and not enrollment.is_makeup and school_student.class_id:
+                    update_values.pop('class_id', None)
+                    update_values.pop('teacher_id', None)
                 school_student.with_context(
                     from_enrollment_system=True
-                ).write(values)
+                ).write(update_values)
+
+            # Keep the Enrollment System student profile aligned with the
+            # authoritative School System record. Record the first regular
+            # enrollment class once, and never replace that historical value.
+            student_values = {
+                'current_class_id': school_student.class_id.id or False,
+            }
+            if (
+                enrollment
+                and not enrollment.is_makeup
+                and enrollment.class_id
+                and not student.original_class_id
+            ):
+                student_values['original_class_id'] = enrollment.class_id.id
+            student.write(student_values)
 
             return school_student
 

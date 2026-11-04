@@ -1,0 +1,123 @@
+/* Enrollment fee book selector: keep its title clear of the embedded list header. */
+.o_enroll_record_form .o_enroll_fee_books {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    clear: both;
+    margin: 18px 0 22px !important;
+    padding: 16px 16px 12px;
+    border: 1px solid #e6e9f2;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.o_enroll_record_form .o_enroll_fee_books_title {
+    display: block;
+    position: relative;
+    margin: 0 0 14px;
+    padding: 0;
+    color: #35415c;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.o_enroll_record_form .o_enroll_fee_books_table {
+    display: block;
+    position: relative;
+    clear: both;
+    margin: 0;
+    padding: 0;
+}
+
+.o_enroll_record_form .o_enroll_fee_books_table .o_field_x2many_list,
+.o_enroll_record_form .o_enroll_fee_books_table .o_list_renderer {
+    position: relative;
+    margin-top: 0 !important;
+}
+
+/* Odoo's sticky embedded-list header must not float over the section title. */
+.o_enroll_record_form .o_enroll_fee_books_table .o_list_table thead,
+.o_enroll_record_form .o_enroll_fee_books_table .o_list_table thead th {
+    position: static !important;
+    top: auto !important;
+}
+
+.o_enroll_record_form .o_enroll_fee_books_table .o_list_table {
+    margin-bottom: 0;
+}
+
+/* Enrollment Register: display each weekly timetable slot as a green badge. */
+.o_enroll_record_form .o_weekly_schedule_badges .o_tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    margin: 2px 5px 2px 0 !important;
+    padding: 4px 9px !important;
+    border: 1px solid #86efac !important;
+    border-radius: 999px !important;
+    background-color: #dcfce7 !important;
+    color: #166534 !important;
+    font-weight: 600;
+    white-space: normal;
+}
+
+
+/* Enrollment Register: show each weekly schedule badge on its own full line. */
+.o_enroll_record_form .o_weekly_schedule_badges .o_field_many2many_tags,
+.o_enroll_record_form .o_weekly_schedule_badges .o_field_tags {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+    width: 100% !important;
+}
+
+.o_enroll_record_form .o_weekly_schedule_badges .o_tag {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    justify-content: flex-start !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    height: auto !important;
+    line-height: 1.4 !important;
+}
+
+.o_enroll_record_form .o_weekly_schedule_badges .o_tag .o_tag_badge_text,
+.o_enroll_record_form .o_weekly_schedule_badges .o_tag span {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere !important;
+}
+
+
+/* Enrollment Register: show schedule-only labels as full-width green badges. */
+.o_enroll_record_form .o_weekly_schedule_badges .o_weekly_schedule_badge_list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    width: 100%;
+    white-space: normal;
+}
+
+.o_enroll_record_form .o_weekly_schedule_badges .o_weekly_schedule_badge {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 5px 10px;
+    border: 1px solid #86efac;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #166534;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
