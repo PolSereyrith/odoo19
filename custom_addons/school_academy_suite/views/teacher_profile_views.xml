@@ -34,6 +34,7 @@
                     </div>
                     <div class="o_school_teacher_profile_metrics">
                         <div><span>Teaching Subjects</span><strong><field name="profile_active_subject_count" nolabel="1" readonly="1"/></strong></div>
+                        <div><span>Assigned Classes</span><strong><field name="profile_assigned_class_count" nolabel="1" readonly="1"/></strong></div>
                         <div><span>Assigned Students</span><strong><field name="profile_assigned_student_count" nolabel="1" readonly="1"/></strong></div>
                         <div><span>Specializations</span><strong><field name="specialization_subject_ids" nolabel="1" readonly="1" widget="many2many_tags"/></strong></div>
                     </div>
@@ -55,17 +56,19 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="My Students" name="teacher_profile_students">
+                        <page string="My Classes" name="teacher_profile_classes">
                             <div class="o_school_profile_section_intro">
-                                <h3>Students in My Classes</h3>
-                                <p>Students linked to your assigned subjects and current timetables.</p>
+                                <h3>Classes Assigned to Me</h3>
+                                <p>Open a class to view the students linked to your teaching assignments in that class.</p>
                             </div>
-                            <field name="profile_student_ids" nolabel="1" readonly="1">
+                            <field name="profile_classroom_ids" nolabel="1" readonly="1">
                                 <list create="0" edit="0" delete="0">
-                                    <field name="student_id"/>
-                                    <field name="name"/>
-                                    <field name="class_id"/>
-                                    <field name="status" widget="badge"/>
+                                    <field name="name" string="Class"/>
+                                    <field name="code" string="Class Code"/>
+                                    <field name="major_id" optional="show"/>
+                                    <field name="year_level" optional="show"/>
+                                    <button name="action_open_teacher_class_students" type="object"
+                                            string="View Students" icon="fa-users" class="btn-primary"/>
                                 </list>
                             </field>
                         </page>
@@ -105,6 +108,19 @@
                     </notebook>
                 </sheet>
             </form>
+        </field>
+    </record>
+
+    <record id="view_school_teacher_class_students_popup_list" model="ir.ui.view">
+        <field name="name">school.teacher.class.students.popup.list</field>
+        <field name="model">school.student</field>
+        <field name="arch" type="xml">
+            <list string="Class Students" create="0" edit="0" delete="0">
+                <field name="student_id" string="Student ID"/>
+                <field name="name" string="Full Name"/>
+                <field name="class_id" string="Class"/>
+                <field name="status" widget="badge"/>
+            </list>
         </field>
     </record>
 

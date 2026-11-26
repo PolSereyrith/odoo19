@@ -57,7 +57,7 @@
               groups="school_system.group_school_teacher,school_system.group_school_student" sequence="10"/>
     <menuitem id="menu_school_calendar" name="School Calendar"
               parent="menu_school_learning" action="action_school_my_calendar_window"
-              groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher,school_system.group_school_student" sequence="20"/>
+              groups="base.group_system,school_system.group_school_admin" sequence="20"/>
     <!-- Keep holiday records and attendance checks, but remove the standalone
          Public Holidays menu from both the School workspace and Calendar app. -->
     <record id="menu_school_holidays" model="ir.ui.menu">

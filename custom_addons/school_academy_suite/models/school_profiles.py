@@ -185,7 +185,14 @@ class SchoolTeacher(models.Model):
     )
     profile_student_ids = fields.Many2many(
         'school.student', compute='_compute_teacher_profile_data', compute_sudo=True,
-        string='My Students',
+        string='Assigned Students',
+    )
+    profile_classroom_ids = fields.Many2many(
+        'school.classroom', compute='_compute_teacher_profile_data', compute_sudo=True,
+        string='Assigned Classes',
+    )
+    profile_assigned_class_count = fields.Integer(
+        compute='_compute_teacher_profile_data', string='Assigned Classes',
     )
     profile_active_subject_count = fields.Integer(
         compute='_compute_teacher_profile_data', string='Teaching Subjects',
@@ -203,6 +210,8 @@ class SchoolTeacher(models.Model):
     @api.depends(
         'user_id', 'specialization_subject_ids',
         'schedule_slot_ids', 'schedule_slot_ids.schedule_id.active',
+        'schedule_slot_ids.schedule_id.classroom_id',
+        'schedule_slot_ids.schedule_id.classroom_id.active',
         'schedule_slot_ids.subject_id',
         'student_subject_ids', 'student_subject_ids.active',
         'student_subject_ids.student_id.active', 'student_subject_ids.student_id.status',
@@ -212,7 +221,12 @@ class SchoolTeacher(models.Model):
         Slot = self.env['enroll.schedule.slot'].sudo()
         Snapshot = self.env['school.student.subject'].sudo()
         for teacher in self:
-            slots = Slot.search([('teacher_id', '=', teacher.id), ('schedule_id.active', '=', True)])
+            slots = Slot.search([
+                ('teacher_id', '=', teacher.id),
+                ('schedule_id.active', '=', True),
+                ('schedule_id.classroom_id.active', '=', True),
+            ])
+            classrooms = slots.mapped('schedule_id.classroom_id').filtered('active')
             snapshots = Snapshot.search([
                 ('teacher_id', '=', teacher.id),
                 ('active', '=', True),
@@ -223,6 +237,8 @@ class SchoolTeacher(models.Model):
             students = snapshots.mapped('student_id')
             teacher.profile_schedule_slot_ids = slots
             teacher.profile_student_ids = students
+            teacher.profile_classroom_ids = classrooms
+            teacher.profile_assigned_class_count = len(classrooms)
             teacher.profile_active_subject_count = len(set(slots.mapped('subject_id').ids))
             teacher.profile_assigned_student_count = len(students)
 
@@ -323,6 +339,74 @@ class SchoolTeacher(models.Model):
         if not self.hr_employee_id:
             self._sync_native_contact_and_employee()
         return {'type': 'ir.actions.act_window', 'name': _('Employee'), 'res_model': 'hr.employee', 'res_id': self.hr_employee_id.id, 'view_mode': 'form'}
+
+
+class SchoolClassroom(models.Model):
+    _inherit = 'school.classroom'
+
+    def action_open_teacher_class_students(self):
+        """Open the signed-in teacher's assigned students for this class.
+
+        The class must have an active timetable slot assigned to the teacher.
+        Students are resolved from that teacher's active subject snapshots so a
+        teacher cannot use a forged action context to inspect another class.
+        """
+        self.ensure_one()
+        user = self.env.user
+        if not user.has_group('school_system.group_school_teacher'):
+            raise AccessError(_('Only teacher accounts can open their class roster.'))
+
+        Teacher = self.env['school.teacher'].sudo()
+        teachers = Teacher.search([('user_id', '=', user.id)], limit=2)
+        if not teachers:
+            raise AccessError(_('Your user account is not linked to a teacher profile.'))
+        if len(teachers) > 1:
+            raise AccessError(_('More than one teacher profile is linked to your account.'))
+        teacher = teachers[0]
+
+        assigned_slots = self.env['enroll.schedule.slot'].sudo().search([
+            ('teacher_id', '=', teacher.id),
+            ('schedule_id.active', '=', True),
+            ('schedule_id.classroom_id', '=', self.id),
+            ('schedule_id.classroom_id.active', '=', True),
+        ])
+        if not assigned_slots:
+            raise AccessError(_('You can only view students in classes assigned to your teaching timetable.'))
+
+        snapshots = self.env['school.student.subject'].sudo().search([
+            ('teacher_id', '=', teacher.id),
+            ('active', '=', True),
+            ('student_id.active', '=', True),
+            ('student_id.status', '=', 'active'),
+            ('enrollment_id.status', 'in', ['approved', 'enrolled']),
+        ])
+        class_snapshots = snapshots.filtered(
+            lambda snapshot: (
+                snapshot.class_id == self
+                or (not snapshot.is_makeup and snapshot.student_id.class_id == self)
+            )
+        )
+        students = class_snapshots.mapped('student_id')
+        students = students.filtered(lambda student: student.active and student.status == 'active')
+
+        list_view = self.env.ref(
+            'school_academy_suite.view_school_teacher_class_students_popup_list'
+        )
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Students — %s') % self.display_name,
+            'res_model': 'school.student',
+            'view_mode': 'list',
+            'views': [(list_view.id, 'list')],
+            'domain': [('id', 'in', students.ids)],
+            'target': 'new',
+            'context': {
+                'create': False,
+                'edit': False,
+                'delete': False,
+                'default_class_id': self.id,
+            },
+        }
 
 
 class EnrollmentStudent(models.Model):

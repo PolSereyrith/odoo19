@@ -1,6 +1,6 @@
 {
     'name': 'School Academy Suite',
-    'version': '19.0.1.0.5',
+    'version': '19.0.1.0.7',
     'category': 'Education',
     'summary': 'School portals, learning work, calendar integration and native Odoo bridges',
     'description': """
