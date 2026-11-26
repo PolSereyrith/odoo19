@@ -87,7 +87,29 @@ class CustomCalendarEvent(models.Model):
                     'audience': 'all_school',
                     'school_event_type': 'holiday',
                 })
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        if (
+            not self.env.context.get('skip_schedule_holiday_refresh')
+            and any(
+                record.is_public_holiday
+                or record.school_event_type == 'holiday'
+                or record.category == 'holiday'
+                for record in records
+            )
+        ):
+            self.env['school.schedule.calendar.event'].sudo()._refresh_public_holiday_spans()
+        return records
+
+    @api.model
+    def _sync_cambodian_holidays(self, year=None):
+        # Suppress per-record refreshes while the API imports a full year, then
+        # refresh the combined My Schedule holidays once after synchronization.
+        result = super(
+            CustomCalendarEvent,
+            self.with_context(skip_schedule_holiday_refresh=True),
+        )._sync_cambodian_holidays(year)
+        self.env['school.schedule.calendar.event'].sudo()._refresh_public_holiday_spans()
+        return result
 
     @api.model
     def _is_school_holiday(self, target_date=None):
@@ -170,24 +192,36 @@ class CustomCalendarEvent(models.Model):
             event.is_public_holiday or event.school_event_type == 'holiday' or event.category == 'holiday'
             for event in self
         )
+        will_be_holiday = is_holiday_record or bool(
+            vals.get('is_public_holiday')
+            or vals.get('school_event_type') == 'holiday'
+            or vals.get('category') == 'holiday'
+        )
         if is_holiday_record and not is_admin:
             raise AccessError(_('Public holidays are maintained by school administrators.'))
         if (vals.get('school_event_type') == 'holiday' or vals.get('category') == 'holiday'):
             if not is_admin:
                 raise AccessError(_('Only school administrators can create or change public holidays.'))
             vals = dict(vals, is_public_holiday=True, audience='all_school', school_event_type='holiday')
-        return super().write(vals)
+        result = super().write(vals)
+        if will_be_holiday and not self.env.context.get('skip_schedule_holiday_refresh'):
+            self.env['school.schedule.calendar.event'].sudo()._refresh_public_holiday_spans()
+        return result
 
     def unlink(self):
-        if any(
+        was_holiday = any(
             event.is_public_holiday or event.school_event_type == 'holiday' or event.category == 'holiday'
             for event in self
-        ) and not (
+        )
+        if was_holiday and not (
             self.env.user.has_group('school_system.group_school_admin')
             or self.env.user.has_group('base.group_system')
         ):
             raise AccessError(_('Public holidays cannot be deleted by this account.'))
-        return super().unlink()
+        result = super().unlink()
+        if was_holiday and not self.env.context.get('skip_schedule_holiday_refresh'):
+            self.env['school.schedule.calendar.event'].sudo()._refresh_public_holiday_spans()
+        return result
 
 
 class SchoolAttendance(models.Model):

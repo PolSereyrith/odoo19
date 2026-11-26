@@ -72,16 +72,16 @@
 
     <!-- Dated timetable occurrences are scoped directly to the student's class/shift or the teacher's assigned periods. -->
     <record id="rule_school_schedule_calendar_event_student" model="ir.rule">
-        <field name="name">Students: own class and make-up timetable events</field>
+        <field name="name">Students: regular class, selected make-up subjects and public holidays</field>
         <field name="model_id" ref="model_school_schedule_calendar_event"/>
         <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
-        <field name="domain_force">['|', '&amp;', ('classroom_id', '=', user.school_student_id.class_id.id), ('shift', '=', user.school_student_id.shift), ('schedule_id', 'in', user.school_makeup_schedule_ids.ids)]</field>
+        <field name="domain_force">['|', ('is_public_holiday', '=', True), '|', '&amp;', ('classroom_id', '=', user.school_student_id.class_id.id), ('shift', '=', user.school_student_id.shift), ('makeup_student_ids.user_id', '=', user.id)]</field>
     </record>
     <record id="rule_school_schedule_calendar_event_teacher" model="ir.rule">
-        <field name="name">Teachers: own assigned timetable events</field>
+        <field name="name">Teachers: own assigned timetable events and public holidays</field>
         <field name="model_id" ref="model_school_schedule_calendar_event"/>
         <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
-        <field name="domain_force">[('teacher_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('is_public_holiday', '=', True), ('teacher_id.user_id', '=', user.id)]</field>
     </record>
 
 </odoo>

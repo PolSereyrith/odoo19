@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Explicitly replace the menu's group relation on every module upgrade.
+         Student and Teacher groups are intentionally not included. -->
+    <record id="menu_school_calendar" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+    </record>
+</odoo>

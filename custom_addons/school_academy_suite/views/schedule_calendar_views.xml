@@ -9,6 +9,7 @@
                       date_start="start_datetime"
                       date_stop="stop_datetime"
                       color="color"
+                      all_day="all_day"
                       mode="week"
                       scales="day,week,month"
                       event_open_popup="true"
@@ -17,6 +18,8 @@
                       edit="false"
                       delete="false">
                 <field name="name"/>
+                <field name="all_day"/>
+                <field name="is_public_holiday"/>
                 <field name="subject_id"/>
                 <field name="teacher_id" filters="1"/>
                 <field name="classroom_id" filters="1"/>
@@ -31,16 +34,18 @@
         <field name="name">school.schedule.calendar.event.list</field>
         <field name="model">school.schedule.calendar.event</field>
         <field name="arch" type="xml">
-            <list string="My Timetable Occurrences" create="false" edit="false" delete="false"
+            <list string="My Schedule Entries" create="false" edit="false" delete="false"
                   default_order="start_datetime">
+                <field name="name"/>
+                <field name="is_public_holiday" optional="hide"/>
                 <field name="start_datetime"/>
                 <field name="stop_datetime"/>
-                <field name="subject_id"/>
-                <field name="classroom_id"/>
-                <field name="shift"/>
-                <field name="teacher_id"/>
-                <field name="room" optional="show"/>
-                <field name="period" optional="hide"/>
+                <field name="subject_id" invisible="is_public_holiday"/>
+                <field name="classroom_id" invisible="is_public_holiday"/>
+                <field name="shift" invisible="is_public_holiday"/>
+                <field name="teacher_id" invisible="is_public_holiday"/>
+                <field name="room" optional="show" invisible="is_public_holiday"/>
+                <field name="period" optional="hide" invisible="is_public_holiday"/>
             </list>
         </field>
     </record>
@@ -49,24 +54,30 @@
         <field name="name">school.schedule.calendar.event.form</field>
         <field name="model">school.schedule.calendar.event</field>
         <field name="arch" type="xml">
-            <form string="Timetable Period" create="false" edit="false" delete="false">
+            <form string="Schedule Entry" create="false" edit="false" delete="false">
                 <sheet>
                     <div class="oe_title">
                         <h1><field name="name"/></h1>
                     </div>
                     <group>
-                        <group string="Class Schedule">
+                        <group string="Class Schedule" invisible="is_public_holiday">
                             <field name="start_datetime"/>
                             <field name="stop_datetime"/>
                             <field name="occurrence_date"/>
                             <field name="period"/>
                         </group>
-                        <group string="Academic Details">
+                        <group string="Academic Details" invisible="is_public_holiday">
                             <field name="subject_id"/>
                             <field name="classroom_id"/>
                             <field name="shift"/>
                             <field name="teacher_id"/>
                             <field name="room"/>
+                        </group>
+                        <group string="Public Holiday" invisible="not is_public_holiday">
+                            <field name="start_datetime"/>
+                            <field name="stop_datetime"/>
+                            <field name="all_day"/>
+                            <field name="holiday_event_ids" widget="many2many_tags"/>
                         </group>
                     </group>
                 </sheet>

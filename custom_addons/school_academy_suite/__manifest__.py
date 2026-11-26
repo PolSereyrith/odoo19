@@ -1,6 +1,6 @@
 {
     'name': 'School Academy Suite',
-    'version': '19.0.1.0.7',
+    'version': '19.0.1.0.10',
     'category': 'Education',
     'summary': 'School portals, learning work, calendar integration and native Odoo bridges',
     'description': """
@@ -37,6 +37,7 @@ Sales, Invoicing, eLearning, Surveys and the Odoo calendar.
         'views/integration_views.xml',
         'views/learning_actions.xml',
         'views/menus.xml',
+        'views/menu_visibility.xml',
         'data/schedule_calendar_cron.xml',
         'data/refresh_schedule_calendar.xml',
     ],
