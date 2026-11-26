@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_school_teacher_my_profile_form" model="ir.ui.view">
+        <field name="name">school.teacher.my.profile.form</field>
+        <field name="model">school.teacher</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <form string="My Profile" create="0" edit="0" delete="0" class="o_school_teacher_profile_form">
+                <sheet>
+                    <div class="o_school_teacher_profile_hero">
+                        <div class="o_school_teacher_profile_identity">
+                            <div class="o_school_teacher_profile_avatar">
+                                <field name="image_128" invisible="1"/>
+                                <field name="image_1920" widget="image" nolabel="1"
+                                       options="{'size': [150, 150], 'preview_image': 'image_128'}"/>
+                            </div>
+                            <div class="o_school_teacher_profile_intro">
+                                <span class="o_school_teacher_profile_eyebrow">TEACHER PORTAL</span>
+                                <h1><field name="name" nolabel="1" readonly="1"/></h1>
+                                <div class="o_school_teacher_profile_meta">
+                                    <span>EMPLOYEE ID</span><field name="employee_id" nolabel="1" readonly="1"/>
+                                </div>
+                                <div class="o_school_teacher_profile_meta">
+                                    <field name="email" nolabel="1" readonly="1"/>
+                                    <field name="phone" nolabel="1" readonly="1"/>
+                                </div>
+                                <p>Teaching information, weekly timetable, students and learning activities.</p>
+                            </div>
+                        </div>
+                        <div class="o_school_teacher_profile_actions">
+                            <button name="action_open_native_contact" type="object" string="My Contact" icon="fa-address-card" class="btn-secondary"/>
+                            <button name="action_open_employee" type="object" string="Employee Record" icon="fa-id-badge" class="btn-primary" groups="base.group_system,hr.group_hr_user"/>
+                        </div>
+                    </div>
+                    <div class="o_school_teacher_profile_metrics">
+                        <div><span>Teaching Subjects</span><strong><field name="profile_active_subject_count" nolabel="1" readonly="1"/></strong></div>
+                        <div><span>Assigned Students</span><strong><field name="profile_assigned_student_count" nolabel="1" readonly="1"/></strong></div>
+                        <div><span>Specializations</span><strong><field name="specialization_subject_ids" nolabel="1" readonly="1" widget="many2many_tags"/></strong></div>
+                    </div>
+                    <notebook>
+                        <page string="Teaching Schedule" name="teacher_profile_schedule">
+                            <div class="o_school_profile_section_intro">
+                                <h3>My Weekly Teaching Schedule</h3>
+                                <p>Only timetable periods assigned to your teacher account are shown.</p>
+                            </div>
+                            <field name="profile_schedule_slot_ids" nolabel="1" readonly="1">
+                                <list create="0" edit="0" delete="0" default_order="day_order, start_time, period">
+                                    <field name="day" widget="badge"/>
+                                    <field name="start_time" widget="float_time"/>
+                                    <field name="end_time" widget="float_time"/>
+                                    <field name="period"/>
+                                    <field name="subject_id"/>
+                                    <field name="schedule_id" string="Class / Shift"/>
+                                    <field name="room" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="My Students" name="teacher_profile_students">
+                            <div class="o_school_profile_section_intro">
+                                <h3>Students in My Classes</h3>
+                                <p>Students linked to your assigned subjects and current timetables.</p>
+                            </div>
+                            <field name="profile_student_ids" nolabel="1" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="student_id"/>
+                                    <field name="name"/>
+                                    <field name="class_id"/>
+                                    <field name="status" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Assignments" name="teacher_profile_assignments">
+                            <field name="profile_assignment_ids" nolabel="1" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="name"/>
+                                    <field name="subject_id"/>
+                                    <field name="classroom_id"/>
+                                    <field name="due_date"/>
+                                    <field name="submitted_count"/>
+                                    <field name="eligible_student_count"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Exams" name="teacher_profile_exams">
+                            <field name="profile_exam_ids" nolabel="1" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="name"/>
+                                    <field name="subject_id"/>
+                                    <field name="classroom_id"/>
+                                    <field name="exam_date"/>
+                                    <field name="result_count"/>
+                                    <field name="completed_count"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Personal Details" name="teacher_profile_personal">
+                            <group>
+                                <group><field name="name" readonly="1"/><field name="employee_id" readonly="1"/><field name="hr_employee_id" readonly="1" groups="base.group_system,school_system.group_school_admin"/><field name="subject" readonly="1"/></group>
+                                <group><field name="email" readonly="1"/><field name="phone" readonly="1"/><field name="active" readonly="1"/></group>
+                            </group>
+                            <group string="School Notes"><field name="notes" nolabel="1" readonly="1"/></group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_school_teacher_my_profile" model="ir.actions.server">
+        <field name="name">My Profile</field>
+        <field name="model_id" ref="school_system.model_school_teacher"/>
+        <field name="group_ids" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_my_profile()</field>
+    </record>
+
+    <!-- Add the new course work to the existing student's own profile. -->
+    <record id="view_school_student_my_profile_learning" model="ir.ui.view">
+        <field name="name">school.student.my.profile.learning</field>
+        <field name="model">school.student</field>
+        <field name="inherit_id" ref="school_system.view_school_student_my_profile_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page name="my_profile_assignments" string="Assignments">
+                    <div class="o_school_profile_section_intro">
+                        <h3>My Assignments</h3>
+                        <p>View published work, due dates and feedback from your teachers.</p>
+                    </div>
+                    <field name="assignment_ids" nolabel="1" readonly="1">
+                        <list create="0" edit="0" delete="0">
+                            <field name="name"/>
+                            <field name="subject_id"/>
+                            <field name="classroom_id"/>
+                            <field name="due_date"/>
+                            <field name="max_score"/>
+                            <field name="state" widget="badge"/>
+                            <button name="action_open_my_submission" type="object" string="Open Work" icon="fa-upload" class="btn-primary"/>
+                        </list>
+                    </field>
+                </page>
+                <page name="my_profile_exams" string="Exams">
+                    <div class="o_school_profile_section_intro">
+                        <h3>My Examination Schedule</h3>
+                        <p>Upcoming examinations and published results.</p>
+                    </div>
+                    <field name="exam_ids" nolabel="1" readonly="1">
+                        <list create="0" edit="0" delete="0">
+                            <field name="name"/>
+                            <field name="subject_id"/>
+                            <field name="exam_date"/>
+                            <field name="start_time" widget="float_time"/>
+                            <field name="end_time" widget="float_time"/>
+                            <field name="total_marks"/>
+                            <field name="state" widget="badge"/>
+                        </list>
+                    </field>
+                </page>
+                <page name="my_profile_exam_results" string="Exam Results">
+                    <field name="exam_result_ids" nolabel="1" readonly="1">
+                        <list create="0" edit="0" delete="0">
+                            <field name="exam_id"/><field name="subject_id"/><field name="exam_date"/>
+                            <field name="score"/><field name="total_marks"/><field name="percentage"/>
+                            <field name="grade" widget="badge"/><field name="state" widget="badge"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,2 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_custom_calendar_event_user,custom.calendar.event user,model_custom_calendar_event,base.group_user,1,1,1,1
+access_custom_calendar_event_admin,custom.calendar.event administrator,model_custom_calendar_event,school_system.group_school_admin,1,1,1,1
+access_custom_calendar_event_system,custom.calendar.event system,model_custom_calendar_event,base.group_system,1,1,1,1
+access_custom_calendar_event_teacher,custom.calendar.event teacher,model_custom_calendar_event,school_system.group_school_teacher,1,0,0,0
+access_custom_calendar_event_student,custom.calendar.event student,model_custom_calendar_event,school_system.group_school_student,1,0,0,0

@@ -4,12 +4,23 @@
     <menuitem
         id="menu_school_root"
         name="School"
+        groups="base.group_system,school_system.group_school_admin,school_system.group_school_student,school_system.group_school_teacher"
         sequence="10"
+    />
+
+    <menuitem
+        id="menu_school_my_profile"
+        name="My Profile"
+        groups="school_system.group_school_student"
+        parent="menu_school_root"
+        action="action_school_my_profile"
+        sequence="50"
     />
 
     <menuitem
         id="menu_school_students"
         name="Students"
+        groups="base.group_system,school_system.group_school_admin"
         parent="menu_school_root"
         action="action_school_student"
         sequence="10"
@@ -18,6 +29,7 @@
     <menuitem
         id="menu_school_teachers"
         name="Teachers"
+        groups="base.group_system,school_system.group_school_admin"
         parent="menu_school_root"
         action="action_school_teacher"
         sequence="20"
@@ -42,6 +54,7 @@
     <menuitem
         id="menu_school_dashboard"
         name="Dashboard"
+        groups="base.group_system,school_system.group_school_admin"
         parent="menu_school_root"
         action="action_school_dashboard"
         sequence="5"

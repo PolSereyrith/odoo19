@@ -11,6 +11,7 @@
                 <field name="term_id"/>
                 <field name="class_id"/>
                 <filter name="regular" string="Regular Enrollment" domain="[('is_makeup', '=', False)]"/>
+                <filter name="latest_for_student" string="Latest per Student" domain="[('is_latest_for_student', '=', True)]"/>
                 <filter name="makeup" string="Make-up Enrollment" domain="[('is_makeup', '=', True)]"/>
                 <separator/>
                 <filter name="draft" string="Draft" domain="[('status', '=', 'draft')]"/>
@@ -87,9 +88,12 @@
                 <header>
                     <button name="action_view_receipt_pdf" string="View PDF" type="object" class="btn-secondary" icon="fa-eye" invisible="not major_id"/>
                     <button name="action_print_receipt_pdf" string="Print PDF" type="object" class="btn-secondary" icon="fa-print" invisible="not major_id"/>
+                    <button name="action_create_book_invoice" string="Order Supplies" type="object" class="btn-primary o_order_supplies_btn" invisible="not book_line_ids"/>
                     <button name="action_submit" string="Submit" type="object" class="btn-primary" invisible="status != 'draft'"/>
                     <button name="action_approve" string="Approve" type="object" class="btn-primary" invisible="status != 'submitted'"/>
                     <button name="action_enroll" string="Enroll" type="object" class="btn-primary" invisible="status != 'approved'"/>
+                    <button name="action_mark_payment_received" string="Confirm Payment Received" type="object" class="btn-primary" groups="base.group_system,school_system.group_school_admin" invisible="payment_confirmed or status not in ('approved', 'enrolled', 'completed') or not payment_method"/>
+                    <button name="action_reopen_payment_confirmation" string="Reopen Payment Confirmation" type="object" class="btn-secondary" groups="base.group_system,school_system.group_school_admin" invisible="not payment_confirmed"/>
                     <button name="action_reject" string="Reject" type="object" class="btn-secondary" invisible="status not in ('submitted', 'approved')"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object" class="btn-secondary" invisible="status != 'rejected'"/>
                     <field name="status" widget="statusbar" statusbar_visible="draft,submitted,approved,enrolled,completed"/>
@@ -159,6 +163,12 @@
                                         </field>
                                     </div>
                                 </div>
+                                <div class="o_enroll_fee_row"><span>Payment Method</span><field name="payment_method" placeholder="Select payment method"/></div>
+                                <div class="o_enroll_fee_row"><span>Payment Received</span><field name="payment_confirmed" readonly="1" widget="boolean"/></div>
+                                <div class="o_enroll_fee_row" invisible="not payment_confirmed"><span>Confirmed On</span><field name="payment_confirmed_at" readonly="1"/></div>
+                                <field name="payment_confirmed_by" invisible="not payment_confirmed" readonly="1"/>
+                                <div class="o_enroll_fee_row"><span>Enrollment Duration</span><field name="enroll_duration" placeholder="Select enrollment duration" invisible="is_makeup" readonly="status not in ('draft', 'submitted')"/></div>
+                                <div class="o_enroll_fee_row"><span>Enrollment Type</span><field name="enrollment_type" placeholder="Select enrollment type" invisible="is_makeup" readonly="status not in ('draft', 'submitted')"/></div>
                                 <div class="o_enroll_fee_row" invisible="not major_dormitory_available and not dormitory_required"><span><field name="dormitory_required"/> Dormitory</span><field name="dormitory_cost" invisible="not dormitory_required"/></div>
                                 <div class="o_enroll_fee_row"><span>Other charges</span><field name="other_cost"/></div>
                                 <div class="o_enroll_fee_total"><span>Total for this Major</span><strong><field name="total_amount" widget="monetary" readonly="1"/></strong></div>
@@ -173,9 +183,10 @@
     </record>
 
     <record id="action_enroll_enrollment" model="ir.actions.act_window">
-        <field name="name">Enrollments</field>
+        <field name="name">Enrollment</field>
         <field name="res_model">enroll.enrollment</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_enroll_enrollment_search"/>
+        <field name="context">{'search_default_regular': 1, 'search_default_latest_for_student': 1}</field>
     </record>
 </odoo>

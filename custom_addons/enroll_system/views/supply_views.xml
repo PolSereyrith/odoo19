@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_enroll_supply_book_search" model="ir.ui.view">
+        <field name="name">enroll.major.book.search</field>
+        <field name="model">enroll.major.book</field>
+        <field name="arch" type="xml">
+            <search string="Supplies">
+                <field name="name" string="Book"/>
+                <field name="major_id" string="Programme"/>
+                <field name="year_level" string="Available Year"/>
+                <filter name="year_1" string="Year 1" domain="[('year_level', '=', '1')]"/>
+                <filter name="year_2" string="Year 2" domain="[('year_level', '=', '2')]"/>
+                <filter name="year_3" string="Year 3" domain="[('year_level', '=', '3')]"/>
+                <filter name="year_4" string="Year 4" domain="[('year_level', '=', '4')]"/>
+                <group>
+                    <filter name="group_major" string="Programme" context="{'group_by': 'major_id'}"/>
+                    <filter name="group_year" string="Available Year" context="{'group_by': 'year_level'}"/>
+                </group>
+                <searchpanel>
+                    <field name="major_id" string="Programme" select="multi"/>
+                    <field name="year_level" string="Year" select="multi" expand="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_enroll_supply_book_kanban" model="ir.ui.view">
+        <field name="name">enroll.major.book.kanban</field>
+        <field name="model">enroll.major.book</field>
+        <field name="arch" type="xml">
+            <kanban class="o_enroll_supply_kanban" default_order="major_id,year_level,name">
+                <field name="id"/>
+                <field name="image_128"/>
+                <field name="name"/>
+                <field name="major_id"/>
+                <field name="year_level"/>
+                <field name="price"/>
+                <field name="purchase_cost"/>
+                <field name="currency_id"/>
+                <field name="product_tmpl_id"/>
+                <field name="qty_available"/>
+                <field name="incoming_qty"/>
+                <field name="outgoing_qty"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex flex-column h-100 p-3 gap-3">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="flex-shrink-0 rounded bg-light d-flex align-items-center justify-content-center overflow-hidden" style="width: 88px; height: 116px;">
+                                    <img t-if="record.image_128.raw_value"
+                                         t-att-src="'/web/image/enroll.major.book/' + record.id.raw_value + '/image_128'"
+                                         class="img img-fluid" style="width: 100%; height: 100%; object-fit: cover;"
+                                         alt="Book cover"/>
+                                    <div t-else="" class="text-muted d-flex flex-column align-items-center justify-content-center w-100 h-100">
+                                        <i class="fa fa-book fa-2x"/>
+                                        <span class="small mt-2">No cover</span>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="text-muted small mb-1" t-esc="record.major_id.value or 'Programme not set'"/>
+                                    <h4 class="mb-2 text-break" t-esc="record.name.value or 'Untitled book'"/>
+                                    <span class="badge rounded-pill text-bg-info" t-esc="record.year_level.value or 'Year not set'"/>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between border-top pt-3 mt-auto">
+                                <span class="text-muted small">Sales price</span>
+                                <strong><field name="price" widget="monetary"/></strong>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between small text-muted">
+                                <span><i class="fa fa-cubes me-1"/>On hand</span>
+                                <strong><field name="qty_available"/></strong>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between small text-muted">
+                                <span><i class="fa fa-truck me-1"/>Purchase cost</span>
+                                <strong><field name="purchase_cost" widget="monetary"/></strong>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_enroll_supply_book_list" model="ir.ui.view">
+        <field name="name">enroll.major.book.list</field>
+        <field name="model">enroll.major.book</field>
+        <field name="arch" type="xml">
+            <list string="Supplies" default_order="major_id,year_level,name">
+                <field name="image_128" widget="image" options="{'size': [40, 40]}" string="Cover"/>
+                <field name="name" string="Book"/>
+                <field name="major_id" string="Programme"/>
+                <field name="year_level" string="Available Year"/>
+                <field name="price" string="Sales Price" widget="monetary"/>
+                <field name="purchase_cost" widget="monetary" optional="hide"/>
+                <field name="qty_available" string="On Hand"/>
+                <field name="incoming_qty" string="Incoming" optional="hide"/>
+                <field name="outgoing_qty" string="Outgoing" optional="hide"/>
+                <field name="product_tmpl_id" string="Odoo Product" optional="hide"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="sequence" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_enroll_supply_book_form" model="ir.ui.view">
+        <field name="name">enroll.major.book.form</field>
+        <field name="model">enroll.major.book</field>
+        <field name="arch" type="xml">
+            <form string="Supply Book" class="o_enroll_record_form o_enroll_supply_form">
+                <header>
+                    <button name="action_open_odoo_product" type="object" string="Open Odoo Product" class="btn-primary" icon="fa-external-link" invisible="not product_tmpl_id"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Book Title"/>
+                        <h1><field name="name" placeholder="Enter the book title..."/></h1>
+                    </div>
+                    <group>
+                        <group string="Book Details">
+                            <field name="major_id" string="Programme" options="{'no_create': True}"/>
+                            <field name="year_level" string="Available Year"/>
+                            <field name="price" string="Sales Price" widget="monetary"/>
+                            <field name="purchase_cost" widget="monetary"/>
+                            <field name="internal_reference"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="sequence" invisible="1"/>
+                        </group>
+                        <group string="Book Cover">
+                            <field name="image_1920" widget="image" nolabel="1"
+                                   class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+                        </group>
+                    </group>
+                    <group string="Odoo Purchase &amp; Inventory" col="4">
+                        <field name="product_tmpl_id" readonly="1"/>
+                        <field name="qty_available" readonly="1"/>
+                        <field name="incoming_qty" readonly="1"/>
+                        <field name="outgoing_qty" readonly="1"/>
+                    </group>
+                    <div class="text-muted mt-2">
+                        This catalogue is shared across Programmes. Each book is linked to one Odoo Goods product, available in Purchase, tracked by Inventory, and selectable on customer invoices. The Sales Price is used for student book purchases; Purchase Cost is the product cost. Configure vendors, taxes, and accounting details from Open Odoo Product.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_enroll_supplies" model="ir.actions.act_window">
+        <field name="name">Supplies</field>
+        <field name="res_model">enroll.major.book</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_enroll_supply_book_search"/>
+        <field name="help" type="html">
+            <div class="o_view_nocontent_smiling_face">Add your first textbook</div>
+            <p>Build a shared textbook catalogue for all Programmes. Add a cover image, set its price, and choose the year it is available for.</p>
+        </field>
+    </record>
+</odoo>

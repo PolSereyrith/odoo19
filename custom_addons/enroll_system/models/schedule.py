@@ -2,7 +2,7 @@ from collections import defaultdict
 from math import factorial
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 
 SHIFT_SELECTION = [
@@ -51,9 +51,105 @@ class EnrollmentSchedule(models.Model):
     slot_ids = fields.One2many(
         'enroll.schedule.slot', 'schedule_id', string='Timetable Slots',
     )
+    student_visible_slot_ids = fields.One2many(
+        'enroll.schedule.slot', 'schedule_id',
+        string='Student Timetable Slots',
+        compute='_compute_student_timetable_content',
+        compute_sudo=True,
+    )
+    student_visible_slot_count = fields.Integer(
+        string='Student Weekly Periods', compute='_compute_student_timetable_content',
+    )
+    student_visible_subject_count = fields.Integer(
+        string='Student Subjects', compute='_compute_student_timetable_content',
+    )
+    student_visible_teacher_count = fields.Integer(
+        string='Student Teachers', compute='_compute_student_timetable_content',
+    )
     slot_count = fields.Integer(string='Periods', compute='_compute_schedule_summary')
     assigned_subject_count = fields.Integer(string='Subjects', compute='_compute_schedule_summary')
     assigned_teacher_count = fields.Integer(string='Teachers', compute='_compute_schedule_summary')
+    teacher_visible_slot_count = fields.Integer(
+        string='My Teaching Periods', compute='_compute_teacher_timetable_summary',
+        compute_sudo=True,
+    )
+    teacher_visible_subject_count = fields.Integer(
+        string='My Teaching Subjects', compute='_compute_teacher_timetable_summary',
+        compute_sudo=True,
+    )
+    teacher_visible_teacher_count = fields.Integer(
+        string='Assigned Teachers', compute='_compute_teacher_timetable_summary',
+        compute_sudo=True,
+    )
+    is_my_teacher_schedule = fields.Boolean(
+        string='My Teaching Shift', compute='_compute_teacher_timetable_summary',
+        compute_sudo=True,
+    )
+    is_my_makeup_schedule = fields.Boolean(
+        string='My Make-up Class',
+        compute='_compute_is_my_makeup_schedule',
+        compute_sudo=True,
+    )
+
+    @api.depends_context('uid')
+    def _compute_is_my_makeup_schedule(self):
+        user = self.env['res.users'].sudo().browse(self.env.uid)
+        makeup_schedule_ids = set(user.school_makeup_schedule_ids.ids)
+        for schedule in self:
+            schedule.is_my_makeup_schedule = schedule.id in makeup_schedule_ids
+
+    @api.depends_context('uid')
+    @api.depends(
+        'classroom_id', 'shift', 'slot_ids', 'slot_ids.subject_id',
+        'slot_ids.teacher_id',
+        'classroom_id.enrollment_ids.is_makeup',
+        'classroom_id.enrollment_ids.status',
+        'classroom_id.enrollment_ids.school_student_id',
+        'classroom_id.enrollment_ids.student_id.school_student_id',
+        'classroom_id.enrollment_ids.line_ids.subject_id',
+        'classroom_id.enrollment_ids.failed_subject_line_ids',
+    )
+    def _compute_student_timetable_content(self):
+        """Show make-up students only the subjects in their own make-up enrollment.
+
+        Regular student timetables retain the full regular class plan. A schedule
+        is treated as a make-up timetable for this user only when the user has an
+        approved/enrolled make-up registration for this exact class and shift.
+        """
+        Student = self.env['school.student'].sudo()
+        Enrollment = self.env['enroll.enrollment'].sudo()
+        student = Student.search([('user_id', '=', self.env.uid)], limit=1)
+
+        for schedule in self:
+            visible_slots = schedule.slot_ids
+            if student and schedule.classroom_id and schedule.shift:
+                makeups = Enrollment.search([
+                    ('student_id.school_student_id', '=', student.id),
+                    ('is_makeup', '=', True),
+                    ('status', 'in', ['approved', 'enrolled']),
+                    ('class_id', '=', schedule.classroom_id.id),
+                    ('shift', '=', schedule.shift),
+                ])
+                if makeups:
+                    makeup_subjects = self.env['enroll.subject'].sudo().browse()
+                    for enrollment in makeups:
+                        # This helper resolves both modern multi-select failed
+                        # subject lines and older legacy single-subject records.
+                        makeup_subjects |= enrollment._get_makeup_subjects()
+                        makeup_subjects |= enrollment.line_ids.mapped('subject_id')
+                    subject_ids = set(makeup_subjects.filtered('active').ids)
+                    visible_slots = schedule.slot_ids.filtered(
+                        lambda slot: slot.subject_id and slot.subject_id.id in subject_ids
+                    )
+
+            schedule.student_visible_slot_ids = visible_slots
+            schedule.student_visible_slot_count = len(visible_slots)
+            schedule.student_visible_subject_count = len(
+                set(visible_slots.mapped('subject_id').ids)
+            )
+            schedule.student_visible_teacher_count = len(
+                set(visible_slots.mapped('teacher_id').ids)
+            )
 
     @api.depends('slot_ids', 'slot_ids.subject_id', 'slot_ids.teacher_id')
     def _compute_schedule_summary(self):
@@ -61,6 +157,26 @@ class EnrollmentSchedule(models.Model):
             schedule.slot_count = len(schedule.slot_ids)
             schedule.assigned_subject_count = len(schedule.slot_ids.mapped('subject_id'))
             schedule.assigned_teacher_count = len(schedule.slot_ids.mapped('teacher_id'))
+
+    @api.depends_context('uid')
+    @api.depends('slot_ids', 'slot_ids.subject_id', 'slot_ids.teacher_id')
+    def _compute_teacher_timetable_summary(self):
+        Teacher = self.env['school.teacher'].sudo()
+        Slot = self.env['enroll.schedule.slot'].sudo()
+        teacher = Teacher.search([('user_id', '=', self.env.uid)], limit=1)
+        subject_ids = teacher.specialization_subject_ids.ids if teacher else []
+        for schedule in self:
+            visible_slots = Slot.browse()
+            if teacher and subject_ids:
+                visible_slots = Slot.search([
+                    ('schedule_id', '=', schedule.id),
+                    ('teacher_id', '=', teacher.id),
+                    ('subject_id', 'in', subject_ids),
+                ])
+            schedule.teacher_visible_slot_count = len(visible_slots)
+            schedule.teacher_visible_subject_count = len(visible_slots.mapped('subject_id'))
+            schedule.teacher_visible_teacher_count = len(visible_slots.mapped('teacher_id'))
+            schedule.is_my_teacher_schedule = bool(visible_slots)
 
     def init(self):
         # Remove the legacy shared year/shift constraint so each class can own
@@ -127,6 +243,19 @@ class EnrollmentSchedule(models.Model):
         return schedules
 
     def write(self, vals):
+        if not (self.env.user.has_group('base.group_system') or self.env.user.has_group('school_system.group_school_admin')):
+            protected = {'classroom_id', 'shift', 'year_level'}
+            if protected.intersection(vals):
+                raise AccessError(
+                    'Teachers cannot move a timetable or change its shift/year structure.'
+                )
+            if self.env.user.has_group('school_system.group_school_teacher'):
+                # Teacher edits must be made on their permitted timetable slots,
+                # not on the shift/class container itself.
+                if set(vals) - {'slot_ids'}:
+                    raise AccessError(
+                        'Teachers may edit only their own specialized timetable subjects.'
+                    )
         result = super().write(vals)
         if 'shift' in vals:
             for schedule in self:
@@ -162,11 +291,18 @@ class EnrollmentSchedule(models.Model):
     def _auto_assign_subjects_if_empty(self):
         Subject = self.env['enroll.subject']
         for schedule in self:
+            # A classroom must have a Primary Major before any curriculum can
+            # be placed into its timetable. Never fall back to every subject
+            # from the same year when the classroom is not configured yet.
+            if not schedule.major_id:
+                continue
             if not schedule.slot_ids or any(schedule.slot_ids.mapped('subject_id')):
                 continue
-            subject_domain = [('year_level', '=', schedule.year_level), ('active', '=', True)]
-            if schedule.major_id:
-                subject_domain.append(('major_id', '=', schedule.major_id.id))
+            subject_domain = [
+                ('year_level', '=', schedule.year_level),
+                ('active', '=', True),
+                ('major_id', '=', schedule.major_id.id),
+            ]
             subject_count = Subject.search_count(subject_domain)
             # Do not block class creation if the timetable has too few slots;
             # the explicit Auto Assign action reports the capacity issue.
@@ -228,9 +364,15 @@ class EnrollmentSchedule(models.Model):
                 continue
 
             days = list(set(schedule_slots.mapped('day')))
-            teachers = Teacher.search([('active', '=', True)])
-            if not teachers:
-                continue
+            # Automatic timetable assignment only considers teachers who
+            # explicitly list the subject as a specialization. A blank
+            # specialization must not mean "qualified for every subject".
+            teachers = Teacher.search([
+                ('active', '=', True),
+                ('specialization_subject_ids', '!=', False),
+            ])
+            # An empty candidate set is valid: keep the subject in the timetable
+            # but leave its teacher unset until a qualified teacher is available.
 
             # Existing timetable assignments outside this schedule reserve their
             # teacher for the matching day/time, including the other class shifts.
@@ -254,25 +396,38 @@ class EnrollmentSchedule(models.Model):
                 subject_slots = schedule_slots.filtered(
                     lambda slot: slot.subject_id.id == subject_id
                 ).sorted(key=lambda slot: (slot.day_order, slot.start_time, slot.id))
+                subject = subject_slots[0].subject_id
+
+                # Repair stale assignments left by older versions which treated
+                # teachers with no specialization as universally qualified.
+                incompatible_slots = subject_slots.filtered(
+                    lambda slot: (
+                        slot.teacher_id
+                        and subject not in slot.teacher_id.specialization_subject_ids
+                    )
+                )
+                if incompatible_slots:
+                    incompatible_slots.write({'teacher_id': False})
+                subject_slots = subject_slots.exists()
                 missing_slots = subject_slots.filtered(lambda slot: not slot.teacher_id)
                 if not missing_slots:
                     continue
-
                 existing_teachers = subject_slots.mapped('teacher_id')
                 if len(existing_teachers) > 1:
-                    # Preserve the constraint's existing consistency rule rather
-                    # than silently changing a partially conflicting assignment.
+                    # Preserve the consistency rule rather than silently changing
+                    # a partially conflicting set of valid teacher assignments.
                     continue
 
-                subject = subject_slots[0].subject_id
                 if existing_teachers:
-                    candidates = existing_teachers.filtered('active')
+                    candidates = existing_teachers.filtered(
+                        lambda teacher: (
+                            teacher.active
+                            and subject in teacher.specialization_subject_ids
+                        )
+                    )
                 else:
                     candidates = teachers.filtered(
-                        lambda teacher: (
-                            not teacher.specialization_subject_ids
-                            or subject in teacher.specialization_subject_ids
-                        )
+                        lambda teacher: subject in teacher.specialization_subject_ids
                     ).sorted(key=lambda teacher: (workload[teacher.id], teacher.id))
 
                 selected_teacher = False
@@ -306,12 +461,29 @@ class EnrollmentSchedule(models.Model):
 
     def action_assign_unassigned_subjects(self):
         """Fill empty periods while avoiding same-day repeats across class shifts."""
+        if not (self.env.user.has_group('base.group_system') or self.env.user.has_group('school_system.group_school_admin')):
+            raise AccessError('Only administrators can automatically assign timetable subjects.')
         Subject = self.env['enroll.subject']
         Slot = self.env['enroll.schedule.slot']
         for schedule in self:
             slots = schedule.slot_ids.sorted(
                 key=lambda slot: (slot.day_order, int(slot.period), slot.id)
             )
+            # No Primary Major means no curriculum is available. Clear any
+            # unprotected legacy assignments and wait for the Major to be set.
+            if not schedule.major_id:
+                EnrollmentLine = self.env['enroll.enrollment.line']
+                protected_slot_ids = set(EnrollmentLine.search([
+                    ('schedule_slot_id', 'in', slots.ids),
+                ]).mapped('schedule_slot_id').ids)
+                clearable_slots = slots.filtered(
+                    lambda slot: slot.id not in protected_slot_ids
+                    and (slot.subject_id or slot.teacher_id)
+                )
+                if clearable_slots:
+                    clearable_slots.write({'subject_id': False, 'teacher_id': False})
+                continue
+
             # Clear assignments that are no longer valid for this year or major.
             for slot in slots:
                 if slot.subject_id and (
@@ -321,9 +493,11 @@ class EnrollmentSchedule(models.Model):
                 ):
                     slot.write({'subject_id': False, 'teacher_id': False})
 
-            subject_domain = [('year_level', '=', schedule.year_level), ('active', '=', True)]
-            if schedule.major_id:
-                subject_domain.append(('major_id', '=', schedule.major_id.id))
+            subject_domain = [
+                ('year_level', '=', schedule.year_level),
+                ('active', '=', True),
+                ('major_id', '=', schedule.major_id.id),
+            ]
             subjects = Subject.search(subject_domain, order='major_id, code, id')
             if not subjects:
                 continue
@@ -360,13 +534,21 @@ class EnrollmentSchedule(models.Model):
 
     def action_auto_assign_subjects(self):
         """Assign subjects and non-overlapping teachers across the weekly timetable."""
+        if not (self.env.user.has_group('base.group_system') or self.env.user.has_group('school_system.group_school_admin')):
+            raise AccessError('Only administrators can automatically assign timetable subjects.')
         Subject = self.env['enroll.subject']
         Slot = self.env['enroll.schedule.slot']
         EnrollmentLine = self.env['enroll.enrollment.line']
         for schedule in self:
-            subject_domain = [('year_level', '=', schedule.year_level), ('active', '=', True)]
-            if schedule.major_id:
-                subject_domain.append(('major_id', '=', schedule.major_id.id))
+            if not schedule.major_id:
+                raise UserError(
+                    'Select a Primary Major for this classroom before assigning timetable subjects.'
+                )
+            subject_domain = [
+                ('year_level', '=', schedule.year_level),
+                ('active', '=', True),
+                ('major_id', '=', schedule.major_id.id),
+            ]
             subjects = Subject.search(subject_domain, order='major_id, code, id')
             slots = schedule.slot_ids.sorted(
                 key=lambda slot: (slot.day_order, int(slot.period), slot.id)
@@ -433,6 +615,103 @@ class EnrollmentSchedule(models.Model):
         return True
 
 
+    def action_open_teacher_timetable(self):
+        """Open a teacher-only timetable popup containing their assigned specialist subjects."""
+        self.ensure_one()
+        if not self.env.user.has_group('school_system.group_school_teacher'):
+            raise AccessError('This timetable popup is reserved for teacher accounts.')
+
+        self.check_access('read')
+        teacher = self.env['school.teacher'].sudo().search(
+            [('user_id', '=', self.env.uid)], limit=1,
+        )
+        if not teacher:
+            raise AccessError('Your teacher profile is not linked to this account.')
+        specialized_subject_ids = teacher.specialization_subject_ids.ids
+        visible_slots = self.env['enroll.schedule.slot'].sudo().search([
+            ('schedule_id', '=', self.id),
+            ('teacher_id', '=', teacher.id),
+            ('subject_id', 'in', specialized_subject_ids),
+        ])
+        if not visible_slots:
+            raise AccessError(
+                'You can open only shifts where you are assigned to one of your specialized subjects.'
+            )
+
+        view = self.env.ref(
+            'enroll_system.view_enroll_schedule_teacher_popup_form',
+            raise_if_not_found=False,
+        )
+        if not view:
+            raise UserError('The teacher timetable view is not installed. Please upgrade Enrollment System.')
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': '%s Teaching Timetable' % (self.shift or 'Class'),
+            'res_model': 'enroll.schedule',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(view.id, 'form')],
+            'target': 'new',
+            'context': {
+                'form_view_initial_mode': 'edit',
+                'create': False,
+                'delete': False,
+            },
+        }
+
+    def action_open_student_timetable(self):
+        """Open the authenticated student's own shift timetable in a read-only modal."""
+        self.ensure_one()
+        if not self.env.user.has_group('school_system.group_school_student'):
+            raise AccessError('This timetable popup is reserved for student accounts.')
+
+        # Recheck the relationship explicitly. The record rule is the primary
+        # boundary; this prevents a crafted RPC call from opening another class
+        # or shift even if the action is invoked outside the classroom form.
+        self.check_access('read')
+        student = self.env['school.student'].sudo().search(
+            [('user_id', '=', self.env.uid)], limit=1,
+        )
+        is_regular_schedule = bool(
+            student
+            and student.class_id
+            and self.classroom_id == student.class_id
+            and self.shift == student.shift
+        )
+        user = self.env['res.users'].sudo().browse(self.env.uid)
+        is_makeup_schedule = self.id in user.school_makeup_schedule_ids.ids
+        if not student or not (is_regular_schedule or is_makeup_schedule):
+            raise AccessError(
+                'You can only open the timetable for your own regular or make-up class and shift.'
+            )
+
+        view = self.env.ref(
+            'enroll_system.view_enroll_schedule_student_popup_form',
+            raise_if_not_found=False,
+        )
+        if not view:
+            raise UserError('The student timetable view is not installed. Please upgrade Enrollment System.')
+
+        shift_label = dict(SHIFT_SELECTION).get(self.shift, 'Schedule')
+        timetable_label = 'Make-up %s Timetable' % shift_label if is_makeup_schedule else '%s Timetable' % shift_label
+        return {
+            'type': 'ir.actions.act_window',
+            'name': timetable_label,
+            'res_model': 'enroll.schedule',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(view.id, 'form')],
+            'target': 'new',
+            'context': {
+                'form_view_initial_mode': 'readonly',
+                'create': False,
+                'edit': False,
+                'delete': False,
+            },
+        }
+
+
 class EnrollmentScheduleSlot(models.Model):
     _name = 'enroll.schedule.slot'
     _description = 'Class Timetable Slot'
@@ -449,6 +728,10 @@ class EnrollmentScheduleSlot(models.Model):
         'enroll.subject', compute='_compute_available_subject_ids',
         string='Available Subjects',
     )
+    teacher_specialization_subject_ids = fields.Many2many(
+        'enroll.subject', compute='_compute_teacher_specialization_subject_ids',
+        compute_sudo=True, string='Teacher Specialization Subjects',
+    )
     day = fields.Selection(DAY_SELECTION, required=True)
     day_order = fields.Integer(compute='_compute_day_order', store=True)
     period = fields.Selection([('1', 'Period 1'), ('2', 'Period 2')], required=True)
@@ -461,7 +744,7 @@ class EnrollmentScheduleSlot(models.Model):
     room = fields.Char(string='Room')
     teacher_id = fields.Many2one(
         'school.teacher', string='Teacher', ondelete='set null',
-        domain="['|', ('specialization_subject_ids', '=', False), ('specialization_subject_ids', 'in', [subject_id])]",
+        domain="[('specialization_subject_ids', 'in', [subject_id])]",
     )
     name = fields.Char(compute='_compute_name', store=True)
     subject_student_count = fields.Integer(
@@ -473,8 +756,28 @@ class EnrollmentScheduleSlot(models.Model):
     today_present_count = fields.Integer(
         string='Present Today', compute='_compute_subject_attendance_summary',
     )
+    is_today = fields.Boolean(
+        string="Scheduled Today", compute='_compute_is_today',
+        help='The attendance action is available only when this slot is scheduled today.',
+    )
 
-    @api.depends('subject_id', 'schedule_id.classroom_id', 'schedule_id.shift')
+    @api.depends('day', 'schedule_id.active', 'schedule_id.classroom_id.active')
+    def _compute_is_today(self):
+        today = fields.Date.context_today(self)
+        weekday_keys = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday')
+        today_key = weekday_keys[today.weekday()] if today.weekday() < len(weekday_keys) else False
+        for slot in self:
+            slot.is_today = bool(
+                today_key
+                and slot.day == today_key
+                and slot.schedule_id.active
+                and slot.schedule_id.classroom_id.active
+            )
+
+    @api.depends(
+        'subject_id', 'schedule_id.classroom_id', 'schedule_id.shift',
+        'day', 'schedule_id.active', 'schedule_id.classroom_id.active',
+    )
     def _compute_subject_attendance_summary(self):
         Snapshot = self.env['school.student.subject']
         Attendance = self.env['school.attendance']
@@ -495,7 +798,7 @@ class EnrollmentScheduleSlot(models.Model):
                 ('enrollment_id.status', 'in', ['approved', 'enrolled']),
             ])
             slot.subject_student_count = len(set(snapshots.mapped('student_id').ids))
-            if snapshots:
+            if snapshots and slot.is_today:
                 today_records = Attendance.search([
                     ('student_subject_id', 'in', snapshots.ids),
                     ('date', '=', today),
@@ -507,20 +810,61 @@ class EnrollmentScheduleSlot(models.Model):
     def _compute_available_subject_ids(self):
         Subject = self.env['enroll.subject']
         for slot in self:
-            domain = [('year_level', '=', slot.year_level), ('active', '=', True)]
-            if slot.major_id:
-                domain.append(('major_id', '=', slot.major_id.id))
+            if not slot.major_id:
+                slot.available_subject_ids = Subject.browse()
+                continue
+            domain = [
+                ('year_level', '=', slot.year_level),
+                ('active', '=', True),
+                ('major_id', '=', slot.major_id.id),
+            ]
             slot.available_subject_ids = Subject.search(domain)
+
+    @api.depends_context('uid')
+    def _compute_teacher_specialization_subject_ids(self):
+        teacher = self.env['school.teacher'].sudo().search(
+            [('user_id', '=', self.env.uid)], limit=1,
+        )
+        subjects = teacher.specialization_subject_ids if teacher else self.env['enroll.subject'].browse()
+        for slot in self:
+            slot.teacher_specialization_subject_ids = subjects
 
     def action_view_subject_attendance(self):
         self.ensure_one()
+        if self.env.user.has_group('school_system.group_school_student'):
+            raise AccessError('Student accounts can view attendance from their classroom schedule only.')
+        if self.env.user.has_group('school_system.group_school_teacher') and not (self.env.user.has_group('base.group_system') or self.env.user.has_group('school_system.group_school_admin')):
+            teacher = self.env['school.teacher'].sudo().search(
+                [('user_id', '=', self.env.uid)], limit=1,
+            )
+            if (
+                not teacher
+                or self.teacher_id != teacher
+                or self.subject_id not in teacher.specialization_subject_ids
+            ):
+                raise AccessError('You can check attendance only for your own specialized subjects.')
         if not self.subject_id or not self.schedule_id.classroom_id:
             raise UserError('Assign a subject and classroom before opening attendance.')
+        if not self.schedule_id.active or not self.schedule_id.classroom_id.active:
+            raise UserError('Attendance is unavailable because this class timetable is inactive.')
 
-        # Prepare one attendance row for every active enrolled subject in this
-        # class/shift before applying the selected-subject domain below.
+        today = fields.Date.context_today(self)
+        weekday_keys = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday')
+        today_key = weekday_keys[today.weekday()] if today.weekday() < len(weekday_keys) else False
+        if not today_key or self.day != today_key:
+            raise UserError(
+                'Attendance can only be opened for a subject scheduled today. '
+                'This subject is scheduled for %s.' % dict(DAY_SELECTION).get(self.day, self.day)
+            )
+        if not self.subject_id.active:
+            raise UserError('Attendance is unavailable for an inactive subject.')
+
+        # Prepare only today's scheduled subject rows before applying the selected-subject domain.
+        attendance_context = {'attendance_shift': self.shift}
+        if self.env.user.has_group('school_system.group_school_teacher') and not (self.env.user.has_group('base.group_system') or self.env.user.has_group('school_system.group_school_admin')):
+            attendance_context['attendance_subject_id'] = self.subject_id.id
         self.schedule_id.classroom_id.with_context(
-            attendance_shift=self.shift
+            **attendance_context
         ).action_prepare_shift_attendance()
 
         return {
@@ -534,12 +878,14 @@ class EnrollmentScheduleSlot(models.Model):
             'domain': [
                 ('class_id', '=', self.schedule_id.classroom_id.id),
                 ('shift', '=', self.shift),
+                ('date', '=', today),
                 ('student_subject_id.enroll_subject_id', '=', self.subject_id.id),
             ],
             'context': {
                 'search_default_group_by_date': 1,
                 'default_class_id': self.schedule_id.classroom_id.id,
                 'default_shift': self.shift,
+                'default_date': today,
             },
         }
 
@@ -576,6 +922,58 @@ class EnrollmentScheduleSlot(models.Model):
                 period_names.get(slot.period, ''),
                 fmt(slot.start_time), fmt(slot.end_time),
             )
+
+    def write(self, vals):
+        if not (self.env.user.has_group('base.group_system') or self.env.user.has_group('school_system.group_school_admin')):
+            protected = {'schedule_id', 'day', 'period', 'start_time', 'end_time'}
+            if protected.intersection(vals):
+                raise AccessError(
+                    'Teachers cannot change the period identity or move it to another shift.'
+                )
+            if self.env.user.has_group('school_system.group_school_teacher'):
+                teacher = self.env['school.teacher'].sudo().search(
+                    [('user_id', '=', self.env.uid)], limit=1,
+                )
+                if not teacher:
+                    raise AccessError('Your teacher profile is not linked to this account.')
+                specialized_subject_ids = set(teacher.specialization_subject_ids.ids)
+                allowed_fields = {'subject_id', 'room'}
+                if set(vals) - allowed_fields:
+                    raise AccessError(
+                        'Teachers may change only the subject or room of their own specialized timetable periods.'
+                    )
+                for slot in self:
+                    if slot.teacher_id != teacher or slot.subject_id.id not in specialized_subject_ids:
+                        raise AccessError(
+                            'You can modify only timetable periods assigned to you for your specialized subjects.'
+                        )
+                if 'subject_id' in vals:
+                    new_subject_id = vals.get('subject_id')
+                    if not new_subject_id or new_subject_id not in specialized_subject_ids:
+                        raise AccessError(
+                            'The timetable subject must be one of your assigned specializations.'
+                        )
+                    new_subject = self.env['enroll.subject'].sudo().browse(new_subject_id).exists()
+                    if not new_subject or not new_subject.active:
+                        raise AccessError('You can select only active specialized subjects.')
+        result = super().write(vals)
+        if {'subject_id', 'teacher_id'}.intersection(vals) and not self.env.context.get('skip_subject_snapshot_sync'):
+            # The timetable is the source of truth for a subject's assigned
+            # teacher. Refresh student subject snapshots so the Scores record
+            # rules follow the current timetable assignment immediately.
+            sync_targets = {}
+            for slot in self:
+                schedule = slot.schedule_id
+                if schedule.classroom_id and schedule.shift:
+                    sync_targets[(schedule.classroom_id.id, schedule.shift)] = (
+                        schedule.classroom_id, schedule.shift,
+                    )
+            Enrollment = self.env['enroll.enrollment'].sudo()
+            for classroom, shift in sync_targets.values():
+                Enrollment._sync_active_school_subject_snapshots(
+                    classroom=classroom, shift=shift,
+                )
+        return result
 
     def init(self):
         """Migrate stored timetable labels and transcript snapshots on upgrade."""
@@ -626,13 +1024,15 @@ class EnrollmentScheduleSlot(models.Model):
     def _check_teacher_specialization(self):
         for slot in self:
             teacher = slot.teacher_id
-            if teacher and teacher.specialization_subject_ids and slot.subject_id not in teacher.specialization_subject_ids:
-                raise ValidationError('The selected teacher is not specialized in this subject.')
+            if teacher and slot.subject_id and slot.subject_id not in teacher.specialization_subject_ids:
+                raise ValidationError(
+                    'The selected teacher must list this subject in their Specializations.'
+                )
 
     @api.constrains('teacher_id', 'day', 'start_time', 'end_time', 'schedule_id')
     def _check_teacher_time_overlap(self):
         for slot in self.filtered('teacher_id'):
-            overlapping = self.search([
+            overlapping = self.sudo().search([
                 ('id', '!=', slot.id),
                 ('teacher_id', '=', slot.teacher_id.id),
                 ('day', '=', slot.day),
@@ -648,14 +1048,18 @@ class EnrollmentScheduleSlot(models.Model):
     @api.constrains('subject_id', 'schedule_id')
     def _check_subject_major(self):
         for slot in self:
-            if slot.subject_id and slot.major_id and slot.subject_id.major_id != slot.major_id:
+            if slot.subject_id and not slot.major_id:
                 raise ValidationError(
-                    'The timetable subject must belong to the classroom Major.'
+                    'Select a Primary Major for this classroom before assigning timetable subjects.'
+                )
+            if slot.subject_id and slot.subject_id.major_id != slot.major_id:
+                raise ValidationError(
+                    'The timetable subject must belong to the classroom Primary Major.'
                 )
 
     @api.constrains('subject_id')
     def _check_subject_not_changed_for_active_enrollments(self):
-        EnrollmentLine = self.env['enroll.enrollment.line']
+        EnrollmentLine = self.env['enroll.enrollment.line'].sudo()
         for slot in self:
             lines = EnrollmentLine.search([
                 ('schedule_slot_id', 'in', [slot.id]),
@@ -680,7 +1084,7 @@ class EnrollmentScheduleSlot(models.Model):
         for slot in self:
             if slot.start_time < 0 or slot.end_time > 24 or slot.start_time >= slot.end_time:
                 raise ValidationError('A timetable slot must have a valid start and end time.')
-            overlapping = self.search([
+            overlapping = self.sudo().search([
                 ('id', '!=', slot.id),
                 ('schedule_id', '=', slot.schedule_id.id),
                 ('day', '=', slot.day),
@@ -695,18 +1099,18 @@ class EnrollmentScheduleSlot(models.Model):
 
             # A timetable edit must not introduce a conflict for a student who
             # is already taking this class alongside another active enrollment.
-            EnrollmentLine = self.env['enroll.enrollment.line']
+            EnrollmentLine = self.env['enroll.enrollment.line'].sudo()
             active_lines = EnrollmentLine.search([
                 ('schedule_slot_id', 'in', [slot.id]),
                 ('enrollment_id.status', 'in', ['submitted', 'approved', 'enrolled']),
             ])
             for line in active_lines:
-                other_enrollments = self.env['enroll.enrollment'].search([
+                other_enrollments = self.env['enroll.enrollment'].sudo().search([
                     ('id', '!=', line.enrollment_id.id),
                     ('student_id', '=', line.enrollment_id.student_id.id),
                     ('status', 'in', ['submitted', 'approved', 'enrolled']),
                 ])
-                other_slots = other_enrollments.mapped('line_ids.schedule_slot_id').filtered(
+                other_slots = other_enrollments.mapped('line_ids.schedule_slot_id').sudo().filtered(
                     lambda other_slot: other_slot.day == slot.day
                 )
                 if any(

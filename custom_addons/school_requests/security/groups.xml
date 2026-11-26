@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- School administrators need native Purchase access to turn approved
+         student supply requests into RFQs and send them through Odoo Purchase. -->
+    <record id="school_system.group_school_admin" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('purchase.group_purchase_user'))]"/>
+    </record>
+</odoo>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_school_leave_request_student" model="ir.rule">
+        <field name="name">Students: only their own leave permission requests</field>
+        <field name="model_id" ref="model_school_leave_request"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('student_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_leave_request_teacher" model="ir.rule">
+        <field name="name">Teachers: leave requests assigned to them</field>
+        <field name="model_id" ref="model_school_leave_request"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('responsible_teacher_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_school_supply_request_student" model="ir.rule">
+        <field name="name">Students: only their own supplies requests</field>
+        <field name="model_id" ref="model_school_supply_request"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('student_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_supply_request_line_student" model="ir.rule">
+        <field name="name">Students: only lines in their own supplies requests</field>
+        <field name="model_id" ref="model_school_supply_request_line"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('request_id.student_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <!-- Student product lookup is deliberately read-only and limited to active
+         products configured as purchasable. -->
+    <record id="rule_school_supply_product_variant_student" model="ir.rule">
+        <field name="name">Students: purchasable products only</field>
+        <field name="model_id" ref="product.model_product_product"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('purchase_ok', '=', True), ('active', '=', True)]</field>
+    </record>
+    <record id="rule_school_supply_product_template_student" model="ir.rule">
+        <field name="name">Students: purchasable product templates only</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('purchase_ok', '=', True), ('active', '=', True)]</field>
+    </record>
+</odoo>

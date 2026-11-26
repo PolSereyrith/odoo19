@@ -4,6 +4,81 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
+class ResUsers(models.Model):
+    _inherit = 'res.users'
+
+    school_makeup_class_ids = fields.Many2many(
+        'school.classroom',
+        string='Student Make-up Classes',
+        compute='_compute_school_makeup_scope',
+        compute_sudo=True,
+    )
+    school_makeup_schedule_ids = fields.Many2many(
+        'enroll.schedule',
+        string='Student Make-up Timetables',
+        compute='_compute_school_makeup_scope',
+        compute_sudo=True,
+    )
+
+    @api.depends(
+        'school_student_id',
+        'school_student_id.enrollment_history_ids',
+        'school_student_id.enrollment_history_ids.status',
+        'school_student_id.enrollment_history_ids.is_makeup',
+        'school_student_id.enrollment_history_ids.class_id',
+        'school_student_id.enrollment_history_ids.shift',
+    )
+    def _compute_school_makeup_scope(self):
+        """Expose only classes/timetables belonging to this student's make-up enrollments.
+
+        Read the enrollment records as the source of truth rather than relying
+        on subject snapshots being present already. Class history remains
+        available for old attendance records; current timetable access is
+        limited to approved/enrolled make-up registrations.
+        """
+        Student = self.env['school.student'].sudo()
+        Enrollment = self.env['enroll.enrollment'].sudo()
+        Schedule = self.env['enroll.schedule'].sudo()
+        students = Student.search([('user_id', 'in', self.ids)])
+        # Use the source link on enroll.student instead of the stored bridge
+        # field on enroll.enrollment; this also handles older rows whose bridge
+        # has not yet been recomputed after the school profile was linked.
+        enrollments = Enrollment.search([
+            ('student_id.school_student_id', 'in', students.ids),
+            ('is_makeup', '=', True),
+            ('status', 'in', ['approved', 'enrolled', 'completed']),
+            ('class_id', '!=', False),
+            ('shift', '!=', False),
+        ]) if students else Enrollment.browse()
+
+        classes_by_user = {user.id: set() for user in self}
+        active_pairs_by_user = {user.id: set() for user in self}
+        student_user_ids = {
+            student.id: student.user_id.id for student in students if student.user_id
+        }
+        for enrollment in enrollments:
+            linked_school_student_id = enrollment.student_id.school_student_id
+            user_id = student_user_ids.get(linked_school_student_id)
+            if not user_id or user_id not in classes_by_user:
+                continue
+            classes_by_user[user_id].add(enrollment.class_id.id)
+            if enrollment.status in ('approved', 'enrolled'):
+                active_pairs_by_user[user_id].add(
+                    (enrollment.class_id.id, enrollment.shift)
+                )
+
+        for user in self:
+            schedules = Schedule.browse()
+            for class_id, shift in active_pairs_by_user.get(user.id, set()):
+                schedules |= Schedule.search([
+                    ('classroom_id', '=', class_id),
+                    ('shift', '=', shift),
+                    ('active', '=', True),
+                ])
+            user.school_makeup_class_ids = [(6, 0, sorted(classes_by_user.get(user.id, set())))]
+            user.school_makeup_schedule_ids = schedules
+
+
 class SchoolStudent(models.Model):
     _inherit = 'school.student'
 
@@ -84,6 +159,154 @@ class SchoolStudent(models.Model):
             majors = active_enrollments.mapped('major_id')
             student.major_ids = majors
             student.major_names = ', '.join(majors.mapped('name'))
+
+    profile_payment_status = fields.Selection(
+        [('paid', 'Paid'), ('due', 'Payment Due')],
+        string='Next Term Payment',
+        compute='_compute_profile_payment_status',
+        compute_sudo=True,
+        help=(
+            'Shows Payment Due after the current enrolled term ends when the '
+            'student has no Enrolled or Completed record for the next term.'
+        ),
+    )
+
+    @api.depends(
+        'enrollment_history_ids',
+        'enrollment_history_ids.status',
+        'enrollment_history_ids.is_makeup',
+        'enrollment_history_ids.major_id',
+        'enrollment_history_ids.major_id.duration_years',
+        'enrollment_history_ids.enroll_duration',
+        'enrollment_history_ids.payment_method',
+        'enrollment_history_ids.payment_confirmed',
+        'enrollment_history_ids.term_id',
+        'enrollment_history_ids.term_id.start_date',
+        'enrollment_history_ids.term_id.end_date',
+        'enrollment_history_ids.term_id.academic_year',
+        'enrollment_history_ids.term_id.year_level',
+        'enrollment_history_ids.term_id.semester',
+    )
+    def _compute_profile_payment_status(self):
+        """Flag an unpaid next term after the student's covered term ends.
+
+        An administrator-confirmed cash/bank receipt is accepted when no tuition
+        invoice is linked. When a non-book tuition invoice is linked to the
+        enrollment, its posted Accounting payment_state must be 'paid'.
+        """
+        Enrollment = self.env['enroll.enrollment'].sudo()
+        Term = self.env['enroll.term'].sudo().with_context(active_test=False)
+        today = fields.Date.context_today(self)
+
+        for student in self:
+            is_due = False
+            current_enrollments = Enrollment.search([
+                ('school_student_id', '=', student.id),
+                ('is_makeup', '=', False),
+                ('status', 'in', ['enrolled', 'completed']),
+                ('term_id', '!=', False),
+                ('major_id', '!=', False),
+            ])
+
+            for major in current_enrollments.mapped('major_id'):
+                records = current_enrollments.filtered(
+                    lambda item: item.major_id == major and item.term_id
+                )
+                latest = max(
+                    records,
+                    key=lambda item: (
+                        item.term_id.start_date or date.min,
+                        item.enrollment_date or date.min,
+                        item.id,
+                    ),
+                    default=False,
+                )
+                if not latest:
+                    continue
+
+                term = latest.term_id
+                coverage_end = term.end_date
+                try:
+                    target_year = int(term.year_level)
+                except (TypeError, ValueError):
+                    continue
+
+                if term.semester == '2':
+                    target_year += 1
+                elif latest.enroll_duration == 'full_year' and term.semester == '1':
+                    # One Year covers Semester 2; use its configured end date.
+                    semester_two = Term.search([
+                        ('academic_year', '=', term.academic_year),
+                        ('year_level', '=', term.year_level),
+                        ('semester', '=', '2'),
+                    ], order='start_date asc, id asc', limit=1)
+                    if not semester_two or not semester_two.end_date:
+                        # Do not invent a coverage end when Semester 2 is not configured.
+                        continue
+                    coverage_end = semester_two.end_date
+                    target_year += 1
+
+                if not coverage_end or today <= coverage_end:
+                    continue
+                if target_year > (major.duration_years or 4):
+                    continue
+
+                if term.semester == '1' and latest.enroll_duration != 'full_year':
+                    next_domain = [
+                        ('active', '=', True),
+                        ('academic_year', '=', term.academic_year),
+                        ('year_level', '=', term.year_level),
+                        ('semester', '=', '2'),
+                        ('start_date', '>', coverage_end),
+                    ]
+                else:
+                    next_domain = [
+                        ('active', '=', True),
+                        ('year_level', '=', str(target_year)),
+                        ('semester', '=', '1'),
+                        ('start_date', '>', coverage_end),
+                    ]
+
+                next_term = Term.search(
+                    next_domain,
+                    order='start_date asc, academic_year asc, id asc',
+                    limit=1,
+                )
+                if not next_term:
+                    # No next term is configured, so no due date can be inferred.
+                    continue
+
+                paid_next = Enrollment.search([
+                    ('school_student_id', '=', student.id),
+                    ('major_id', '=', major.id),
+                    ('term_id', '=', next_term.id),
+                    ('is_makeup', '=', False),
+                    ('status', 'in', ['approved', 'enrolled', 'completed']),
+                ], order='id desc', limit=1)
+                payment_is_confirmed = False
+                if paid_next:
+                    # Book invoices are intentionally excluded: they do not settle
+                    # tuition. A linked non-book customer invoice is authoritative.
+                    tuition_invoices = self.env['account.move'].sudo().search([
+                        ('enroll_enrollment_id', '=', paid_next.id),
+                        ('move_type', '=', 'out_invoice'),
+                        ('is_enrollment_book_invoice', '=', False),
+                        ('state', '!=', 'cancel'),
+                    ])
+                    if tuition_invoices:
+                        payment_is_confirmed = all(
+                            invoice.state == 'posted' and invoice.payment_state == 'paid'
+                            for invoice in tuition_invoices
+                        )
+                    else:
+                        payment_is_confirmed = bool(
+                            paid_next.payment_method and paid_next.payment_confirmed
+                        )
+                if not payment_is_confirmed:
+                    is_due = True
+                    break
+
+            student.profile_payment_status = 'due' if is_due else 'paid'
 
     shift = fields.Selection(
         [
@@ -310,100 +533,167 @@ class SchoolAttendance(models.Model):
         """)
 
     @api.model
-    def _cron_generate_daily_attendance(self):
-        """Generate attendance per active enrolled subject for each class/shift."""
-        today = fields.Date.context_today(self)
-        valid_shifts = ('morning', 'afternoon', 'night')
-        # Reconcile subject snapshots first so both scores and attendance cover
-        # every active subject in each student's current Major/year.
-        self.env['enroll.enrollment'].sudo()._sync_active_school_subject_snapshots()
-        Snapshot = self.env['school.student.subject'].sudo()
-        Attendance = self.sudo()
-        snapshots = Snapshot.search([
-            ('active', '=', True),
-            ('shift', 'in', list(valid_shifts)),
-            ('student_id.active', '=', True),
-            ('student_id.status', '=', 'active'),
-            ('enrollment_id.status', 'in', ['approved', 'enrolled']),
+    def _get_today_scheduled_subjects_by_class_shift(self, today=None):
+        """Return subject IDs assigned to each class/shift on today's weekday.
+
+        Attendance is generated from the class timetable, not from every
+        subject in a student's curriculum. Weekends have no scheduled subjects
+        because the timetable currently defines Monday through Friday only.
+        """
+        today = today or fields.Date.context_today(self)
+        weekday_keys = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday')
+        if today.weekday() >= len(weekday_keys):
+            return {}
+
+        slots = self.env['enroll.schedule.slot'].sudo().search([
+            ('day', '=', weekday_keys[today.weekday()]),
+            ('schedule_id.active', '=', True),
+            ('schedule_id.classroom_id.active', '=', True),
+            ('subject_id', '!=', False),
+            ('subject_id.active', '=', True),
         ])
+        scheduled = {}
+        for slot in slots:
+            schedule = slot.schedule_id
+            classroom = schedule.classroom_id
+            if not classroom or not schedule.shift or not slot.subject_id:
+                continue
+            key = (classroom.id, schedule.shift)
+            scheduled.setdefault(key, set()).add(slot.subject_id.id)
+        return scheduled
+
+    def _ensure_today_attendance_for_snapshots(self, snapshots, today=None):
+        """Create records only for subjects scheduled today for that class/shift.
+
+        Existing status and notes are never overwritten. The selected subject
+        snapshots must match an active timetable slot for the current weekday;
+        all other curriculum subjects are deliberately skipped.
+        """
+        today = today or fields.Date.context_today(self)
+        scheduled_subjects = self._get_today_scheduled_subjects_by_class_shift(today)
+        if not scheduled_subjects:
+            return 0
+
+        eligible_snapshots = []
+        for snapshot in snapshots:
+            if not snapshot.active or not snapshot.shift:
+                continue
+            student = snapshot.student_id
+            if not student or not student.active or student.status != 'active':
+                continue
+            if snapshot.enrollment_id and snapshot.enrollment_id.status not in ('approved', 'enrolled'):
+                continue
+
+            classroom = snapshot.class_id or (
+                student.class_id if not snapshot.is_makeup else False
+            )
+            subject = snapshot.enroll_subject_id
+            if not classroom or not subject:
+                continue
+            todays_subject_ids = scheduled_subjects.get((classroom.id, snapshot.shift), set())
+            if subject.id not in todays_subject_ids:
+                continue
+            eligible_snapshots.append(snapshot)
+
+        snapshots = self.env['school.student.subject'].browse(
+            [item.id for item in eligible_snapshots]
+        )
+        if not snapshots:
+            return 0
+
+        Attendance = self.sudo()
+        existing = Attendance.search([
+            ('student_subject_id', 'in', snapshots.ids),
+            ('date', '=', today),
+        ])
+        existing_by_snapshot = {
+            record.student_subject_id.id: record
+            for record in existing if record.student_subject_id
+        }
+        create_values = []
         for snapshot in snapshots:
             student = snapshot.student_id
-            # Each subject snapshot carries its own Major class and shift.
-            # Manual changes to the School System Current Class synchronize all
-            # active regular snapshots; Makeup remains independently assigned.
-            classroom = snapshot.class_id or (student.class_id if not snapshot.is_makeup else False)
-            if not classroom or not snapshot.shift:
+            classroom = snapshot.class_id or (
+                student.class_id if not snapshot.is_makeup else False
+            )
+            if not classroom:
                 continue
-            existing = Attendance.search([
-                ('student_subject_id', '=', snapshot.id),
-                ('date', '=', today),
-            ], limit=1)
+
             values = {
                 'class_id': classroom.id,
                 'shift': snapshot.shift,
                 'student_id': student.id,
                 'student_subject_id': snapshot.id,
             }
-            if existing:
+            current = existing_by_snapshot.get(snapshot.id)
+            if current:
                 changes = {}
-                for key, value in values.items():
-                    current = existing[key]
-                    current_value = current.id if hasattr(current, 'id') else current
+                for field_name, value in values.items():
+                    current_value = current[field_name]
+                    current_value = current_value.id if hasattr(current_value, 'id') else current_value
                     if current_value != value:
-                        changes[key] = value
+                        changes[field_name] = value
                 if changes:
-                    # Preserve attendance status and staff notes.
-                    existing.write(changes)
+                    current.write(changes)
             else:
-                Attendance.create({**values, 'date': today, 'status': 'absent'})
+                create_values.append({**values, 'date': today, 'status': 'absent'})
+
+        if create_values:
+            Attendance.create(create_values)
+        return len(create_values)
+
+    @api.model
+    def _cron_generate_daily_attendance(self):
+        """Synchronize active enrollments, then generate today's subject attendance."""
+        today = fields.Date.context_today(self)
+        valid_shifts = ('morning', 'afternoon', 'night')
+        # Make-up registrations have their own class/shift. Reconcile snapshots
+        # before generation so a valid make-up enrollment is not skipped just
+        # because its snapshot has not yet been refreshed by a classroom action.
+        self.env['enroll.enrollment'].sudo()._sync_active_school_subject_snapshots()
+        snapshots = self.env['school.student.subject'].sudo().search([
+            ('active', '=', True),
+            ('shift', 'in', list(valid_shifts)),
+            ('student_id.active', '=', True),
+            ('student_id.status', '=', 'active'),
+            ('enrollment_id.status', 'in', ['approved', 'enrolled']),
+        ])
+        self._ensure_today_attendance_for_snapshots(snapshots, today=today)
         return True
+
 
 
 class SchoolClassroom(models.Model):
     _inherit = 'school.classroom'
 
     def action_prepare_shift_attendance(self):
-        """Prepare today's attendance separately for every subject in a shift."""
+        """Prepare today's per-subject attendance records for one class/shift."""
         self.ensure_one()
         shift = self.env.context.get('attendance_shift')
         if shift not in ('morning', 'afternoon', 'night'):
             return False
+
         today = fields.Date.context_today(self)
         self.env['enroll.enrollment'].sudo()._sync_active_school_subject_snapshots(
             classroom=self, shift=shift,
         )
-        snapshots = self.env['school.student.subject'].search([
+        snapshot_domain = [
             ('active', '=', True),
             ('shift', '=', shift),
             ('class_id', '=', self.id),
             ('student_id.active', '=', True),
             ('student_id.status', '=', 'active'),
             ('enrollment_id.status', 'in', ['approved', 'enrolled']),
-        ])
-        Attendance = self.env['school.attendance']
-        for snapshot in snapshots:
-            existing = Attendance.search([
-                ('student_subject_id', '=', snapshot.id),
-                ('date', '=', today),
-            ], limit=1)
-            values = {
-                'class_id': self.id,
-                'shift': shift,
-                'student_id': snapshot.student_id.id,
-                'student_subject_id': snapshot.id,
-            }
-            if existing:
-                changes = {}
-                for key, value in values.items():
-                    current = existing[key]
-                    current_value = current.id if hasattr(current, 'id') else current
-                    if current_value != value:
-                        changes[key] = value
-                if changes:
-                    existing.write(changes)
-            else:
-                Attendance.create({**values, 'date': today, 'status': 'absent'})
+        ]
+        attendance_subject_id = self.env.context.get('attendance_subject_id')
+        if attendance_subject_id:
+            snapshot_domain.append(('enroll_subject_id', '=', attendance_subject_id))
+        snapshots = self.env['school.student.subject'].sudo().search(snapshot_domain)
+        self.env['school.attendance']._ensure_today_attendance_for_snapshots(
+            snapshots, today=today,
+        )
         return {'type': 'ir.actions.client', 'tag': 'reload'}
+
 
 
 class SchoolStudentScoreLine(models.Model):
@@ -412,6 +702,10 @@ class SchoolStudentScoreLine(models.Model):
     enroll_subject_id = fields.Many2one(
         related='subject_id.enroll_subject_id', store=True, readonly=True,
         string='Source Subject', index=True,
+    )
+    year_level = fields.Selection(
+        related='enroll_subject_id.year_level', store=True, readonly=True,
+        string='Year', index=True,
     )
     major_id = fields.Many2one(
         related='subject_id.major_id', store=True, readonly=True,

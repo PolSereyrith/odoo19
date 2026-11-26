@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Connect academic subjects with Odoo eLearning courses. -->
+    <record id="view_enroll_subject_form_elearning" model="ir.ui.view">
+        <field name="name">enroll.subject.form.elearning.integration</field>
+        <field name="model">enroll.subject</field>
+        <field name="inherit_id" ref="enroll_system.view_enroll_subject_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="eLearning Integration" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher">
+                    <field name="elearning_channel_id"/>
+                    <button name="action_open_elearning_course" type="object" string="Open eLearning Course" icon="fa-graduation-cap" class="btn-secondary" invisible="not elearning_channel_id"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+
+    <record id="view_enroll_student_form_crm_integration" model="ir.ui.view">
+        <field name="name">enroll.student.form.crm.integration</field>
+        <field name="model">enroll.student</field>
+        <field name="inherit_id" ref="enroll_system.view_enroll_student_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/group" position="after">
+                <group string="CRM Integration" groups="base.group_system,school_system.group_school_admin">
+                    <field name="partner_id" readonly="1"/>
+                    <button name="action_open_crm_opportunities" type="object" string="CRM Opportunities" icon="fa-line-chart"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Native Contact / Sales / Accounting links on the administrative student form. -->
+    <record id="view_school_student_form_native_integrations" model="ir.ui.view">
+        <field name="name">school.student.form.native.integrations</field>
+        <field name="model">school.student</field>
+        <field name="inherit_id" ref="school_system.view_school_student_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Odoo Business Integration" groups="base.group_system,school_system.group_school_admin">
+                    <field name="partner_id" readonly="1"/>
+                    <button name="action_open_native_contact" type="object" string="Open Contact" icon="fa-address-card"/>
+                    <button name="action_open_student_sales" type="object" string="Sales Orders" icon="fa-shopping-cart"/>
+                    <button name="action_open_student_invoices" type="object" string="Invoices" icon="fa-file-text-o"/>
+                    <button name="action_open_student_crm" type="object" string="CRM Opportunities" icon="fa-line-chart"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_school_teacher_form_native_integrations" model="ir.ui.view">
+        <field name="name">school.teacher.form.native.integrations</field>
+        <field name="model">school.teacher</field>
+        <field name="inherit_id" ref="school_system.view_school_teacher_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Odoo Business Integration" groups="base.group_system,school_system.group_school_admin">
+                    <field name="partner_id" readonly="1"/>
+                    <field name="hr_employee_id" readonly="1"/>
+                    <button name="action_open_native_contact" type="object" string="Open Contact" icon="fa-address-card"/>
+                    <button name="action_open_employee" type="object" string="Open Employee" icon="fa-id-badge" groups="base.group_system,hr.group_hr_user"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

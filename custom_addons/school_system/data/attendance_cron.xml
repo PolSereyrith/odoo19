@@ -5,10 +5,10 @@
         <field name="model_id" ref="model_school_attendance"/>
         <field name="state">code</field>
         <field name="code">model._cron_generate_daily_attendance()</field>
-        <field name="interval_number">5</field>
-        <field name="interval_type">minutes</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
         <field name="active" eval="True"/>
-        <!-- Retry every five minutes so today's rows are populated promptly after upgrade; the generator is idempotent. -->
+        <!-- Daily repair run; opening a timetable prepares today's rows immediately. -->
         <field name="nextcall" eval="(DateTime.now() + relativedelta(minutes=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
     </record>
 </odoo>

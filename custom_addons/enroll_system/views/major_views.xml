@@ -198,7 +198,7 @@
     </record>
 
     <record id="action_enroll_major" model="ir.actions.act_window">
-        <field name="name">Majors</field>
+        <field name="name">Programmes</field>
         <field name="res_model">enroll.major</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_enroll_major_search"/>

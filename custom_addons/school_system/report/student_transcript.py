@@ -2,6 +2,8 @@ from collections import defaultdict
 
 from odoo import api, models
 
+from ..models.score import select_effective_subject_attempts
+
 
 class StudentTranscriptReport(models.AbstractModel):
     _name = 'report.school_system.report_student_transcript'
@@ -14,27 +16,9 @@ class StudentTranscriptReport(models.AbstractModel):
 
         for student in students:
             all_lines = student.score_ids.mapped('subject_score_ids')
-
-            # A graded makeup attempt replaces the original attempt for the same
-            # subject code. If no graded makeup score exists, keep the original.
-            makeup_by_code = {}
-            for line in all_lines.filtered(
-                lambda item: item.subject_id.is_makeup
-            ):
-                code = line.subject_code or ''
-                if code and (code not in makeup_by_code or line.id > makeup_by_code[code].id):
-                    makeup_by_code[code] = line
-
-            hidden_codes = set(makeup_by_code)
-            selected = all_lines.filtered(
-                lambda item: not item.subject_id.is_makeup
-                and (item.subject_code or '') not in hidden_codes
+            selected = select_effective_subject_attempts(all_lines).sorted(
+                key=lambda line: (line.term_name or '', line.subject_code or '', line.id)
             )
-            selected |= all_lines.filtered(
-                lambda item: item.subject_id.is_makeup
-                and makeup_by_code.get(item.subject_code or '') == item
-            )
-            selected = selected.sorted(key=lambda line: (line.term_name or '', line.subject_code or '', line.id))
 
             grouped_lines = defaultdict(list)
             all_valid_scores = []
@@ -48,7 +32,7 @@ class StudentTranscriptReport(models.AbstractModel):
                     'name': line.subject_name or '',
                     'score': score,
                     'grade': line.grade,
-                    'points': score / 100 * 4 if line.is_graded and score is not False else False,
+                    'points': line.grade_points if line.is_graded and score is not False else False,
                     'remarks': line.remarks or '',
                     'is_graded': line.is_graded,
                     'is_makeup': line.subject_id.is_makeup,
@@ -62,14 +46,14 @@ class StudentTranscriptReport(models.AbstractModel):
                     'name': term_name,
                     'lines': term_lines,
                     'average_score': average,
-                    'gpa': average / 100 * 4 if average is not False else False,
+                    'gpa': (sum(line['points'] for line in term_lines if line['points'] is not False) / len([line for line in term_lines if line['points'] is not False])) if any(line['points'] is not False for line in term_lines) else False,
                 })
 
             overall_average = sum(all_valid_scores) / len(all_valid_scores) if all_valid_scores else False
             transcript_data[student.id] = {
                 'terms': terms,
                 'average_score': overall_average,
-                'gpa': overall_average / 100 * 4 if overall_average is not False else False,
+                'gpa': (sum(line.grade_points for line in selected if line.is_graded and line.score is not False and line.score is not None) / len([line for line in selected if line.is_graded and line.score is not False and line.score is not None])) if any(line.is_graded and line.score is not False and line.score is not None for line in selected) else False,
             }
 
         return {

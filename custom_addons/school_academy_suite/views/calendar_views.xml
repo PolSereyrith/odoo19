@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_custom_calendar_event_school_form" model="ir.ui.view">
+        <field name="name">custom.calendar.event.school.form</field>
+        <field name="model">custom.calendar.event</field>
+        <field name="inherit_id" ref="custom_calendar.view_custom_calendar_event_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/group" position="after">
+                <group string="School Visibility" groups="base.group_system,school_system.group_school_admin">
+                    <group><field name="audience"/><field name="school_event_type"/></group>
+                    <group>
+                        <field name="school_student_ids" widget="many2many_tags" invisible="audience not in ['students', 'selected']"/>
+                        <field name="school_teacher_ids" widget="many2many_tags" invisible="audience not in ['teachers', 'selected']"/>
+                        <field name="classroom_ids" widget="many2many_tags" invisible="audience not in ['selected', 'students', 'teachers']"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_custom_calendar_event_school_list" model="ir.ui.view">
+        <field name="name">custom.calendar.event.school.list</field>
+        <field name="model">custom.calendar.event</field>
+        <field name="inherit_id" ref="custom_calendar.view_custom_calendar_event_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='category']" position="after">
+                <field name="school_event_type" optional="show"/>
+                <field name="audience" optional="hide" groups="base.group_system,school_system.group_school_admin"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_custom_calendar_event_school_calendar_schedule" model="ir.ui.view">
+        <field name="name">custom.calendar.event.school.calendar.schedule</field>
+        <field name="model">custom.calendar.event</field>
+        <field name="inherit_id" ref="custom_calendar.view_custom_calendar_event_calendar"/>
+        <field name="arch" type="xml">
+            <xpath expr="//calendar" position="attributes">
+                <attribute name="date_stop">stop_date</attribute>
+            </xpath>
+            <xpath expr="//calendar" position="inside">
+                <field name="schedule_subject_id"/>
+                <field name="schedule_teacher_id" filters="1"/>
+                <field name="schedule_classroom_id" filters="1"/>
+                <field name="schedule_shift" filters="1"/>
+                <field name="schedule_period"/>
+                <field name="schedule_room"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_custom_calendar_event_school_list_schedule" model="ir.ui.view">
+        <field name="name">custom.calendar.event.school.list.schedule</field>
+        <field name="model">custom.calendar.event</field>
+        <field name="inherit_id" ref="custom_calendar.view_custom_calendar_event_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='category']" position="after">
+                <field name="schedule_teacher_id" optional="show"/>
+                <field name="schedule_classroom_id" optional="show"/>
+                <field name="schedule_subject_id" optional="hide"/>
+                <field name="schedule_shift" optional="hide"/>
+                <field name="schedule_period" optional="hide"/>
+                <field name="schedule_room" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_custom_calendar_event_school_form_schedule" model="ir.ui.view">
+        <field name="name">custom.calendar.event.school.form.schedule</field>
+        <field name="model">custom.calendar.event</field>
+        <field name="inherit_id" ref="custom_calendar.view_custom_calendar_event_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/group[field[@name='description']]" position="after">
+                <group string="Timetable Details" invisible="not schedule_calendar_event_id">
+                    <group>
+                        <field name="schedule_calendar_event_id" readonly="1"/>
+                        <field name="schedule_subject_id" readonly="1"/>
+                        <field name="schedule_teacher_id" readonly="1"/>
+                        <field name="schedule_classroom_id" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="schedule_shift" readonly="1"/>
+                        <field name="schedule_period" readonly="1"/>
+                        <field name="schedule_room" readonly="1"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

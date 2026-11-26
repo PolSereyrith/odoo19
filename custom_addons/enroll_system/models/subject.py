@@ -90,9 +90,15 @@ class EnrollmentSubject(models.Model):
             ('year_level', 'in', list(set(year_levels))),
         ])
         for schedule in schedules:
-            domain = [('year_level', '=', schedule.year_level), ('active', '=', True)]
-            if schedule.major_id:
-                domain.append(('major_id', '=', schedule.major_id.id))
+            # Unconfigured classrooms must stay empty until a Primary Major is
+            # selected; a new catalogue subject must not populate them.
+            if not schedule.major_id:
+                continue
+            domain = [
+                ('year_level', '=', schedule.year_level),
+                ('active', '=', True),
+                ('major_id', '=', schedule.major_id.id),
+            ]
             subject_count = self.env['enroll.subject'].search_count(domain)
             if subject_count <= len(schedule.slot_ids):
                 schedule.action_assign_unassigned_subjects()

@@ -31,6 +31,11 @@
         <field name="arch" type="xml">
             <list string="Calendar Events"
                   decoration-warning="is_public_holiday">
+                <header>
+                    <button name="action_sync_cambodian_holidays" type="object"
+                            string="Sync Cambodian Holidays" class="oe_highlight"
+                            groups="base.group_system,school_system.group_school_admin"/>
+                </header>
                 <field name="name"/>
                 <field name="start_date"/>
                 <field name="stop_date"/>
@@ -51,9 +56,7 @@
                     <div class="oe_title">
                         <label for="name"/>
                         <h1>
-                            <field name="name"
-                                   placeholder="Event title"
-                                   readonly="is_public_holiday"/>
+                            <field name="name" placeholder="Event title" readonly="0"/>
                         </h1>
                     </div>
 
@@ -62,17 +65,14 @@
                             <field name="start_date"/>
                             <field name="stop_date"/>
                             <field name="all_day"/>
-                            <field name="category"
-                                   readonly="is_public_holiday"/>
+                            <field name="category" readonly="0"/>
                         </group>
                         <group>
-                            <field name="location"
-                                   readonly="is_public_holiday"/>
-                            <field name="is_public_holiday"/>
-                            <field name="holiday_country"
-                                   invisible="not is_public_holiday"/>
-                            <field name="holiday_year"
-                                   invisible="not is_public_holiday"/>
+                            <field name="location"/>
+                            <field name="is_public_holiday" readonly="1"/>
+                            <field name="holiday_country" invisible="not is_public_holiday"/>
+                            <field name="holiday_year" invisible="not is_public_holiday"/>
+                            <field name="holiday_manual_override" invisible="not is_public_holiday" groups="base.group_system,school_system.group_school_admin"/>
                         </group>
                     </group>
 
@@ -102,7 +102,8 @@
                     <button name="action_sync_cambodian_holidays"
                             type="object"
                             string="Sync Holidays"
-                            class="oe_highlight"/>
+                            class="oe_highlight"
+                            groups="base.group_system,school_system.group_school_admin"/>
                 </header>
                 <field name="name"/>
                 <field name="start_date"/>
@@ -136,7 +137,7 @@
     <menuitem id="menu_custom_calendar_root"
               name="Calendar"
               sequence="30"
-              groups="base.group_user"/>
+              groups="base.group_system,school_system.group_school_admin"/>
 
     <menuitem id="menu_custom_calendar_events"
               name="Events"

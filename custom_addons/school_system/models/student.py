@@ -1,5 +1,8 @@
-from odoo import api, fields, models
-from odoo.exceptions import AccessError, ValidationError
+import secrets
+
+from odoo import api, fields, models, Command, _
+from odoo.exceptions import AccessError, UserError, ValidationError
+from .email_validation import ensure_unique_school_email, normalize_school_email
 
 class SchoolStudent(models.Model):
     _name = 'school.student'
@@ -26,6 +29,11 @@ class SchoolStudent(models.Model):
             'A student can only be linked to one enrollment student.'
         ),
     ]
+
+    _user_account_unique = models.Constraint(
+        'UNIQUE(user_id)',
+        'A student profile can only be linked to one user account.',
+    )
 
     student_id = fields.Char(
         string='Student ID',
@@ -68,6 +76,11 @@ class SchoolStudent(models.Model):
 
     email = fields.Char(
         string='Email',
+    )
+
+    user_id = fields.Many2one(
+        'res.users', string='User Account', readonly=True, copy=False,
+        ondelete='set null', index=True,
     )
 
     address = fields.Text(
@@ -131,6 +144,196 @@ class SchoolStudent(models.Model):
         compute='_compute_score_line_ids',
         string='Scores',
     )
+
+    attendance_ids = fields.One2many(
+        'school.attendance',
+        'student_id',
+        string='Attendance History',
+        readonly=True,
+    )
+
+    # Read-only metrics shown on the student portal profile header.
+    profile_subject_count = fields.Integer(
+        string='Active Subjects', compute='_compute_profile_metrics',
+    )
+    profile_attendance_rate = fields.Float(
+        string='Attendance Rate', compute='_compute_profile_metrics', digits=(5, 1),
+        help='Present and late attendance divided by non-excused attendance records.',
+    )
+    profile_average_score = fields.Float(
+        string='Average Score', compute='_compute_profile_metrics', digits=(5, 2),
+        help='Average of finalized subject scores.',
+    )
+    profile_gpa = fields.Float(
+        string='Cumulative GPA', compute='_compute_profile_metrics', digits=(4, 2),
+        help='Average GPA points (0.00 to 4.00) from finalized effective subject attempts.',
+    )
+
+    makeup_count = fields.Integer(
+        string='Makeup Subjects',
+        compute='_compute_makeup_count',
+    )
+    @api.depends('subject_ids', 'subject_ids.is_makeup', 'subject_ids.active')
+    def _compute_makeup_count(self):
+        for student in self:
+            student.makeup_count = len(
+                student.subject_ids.filtered(
+                    lambda subject: subject.is_makeup and subject.active
+                )
+            )
+    def action_view_makeup_subjects(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Makeup Subjects'),
+            'res_model': 'school.student.subject',
+            'view_mode': 'list',
+            'domain': [
+                ('student_id', '=', self.id),
+                ('is_makeup', '=', True),
+                ('active', '=', True)
+            ],
+        }
+
+    @api.depends(
+        'subject_ids', 'subject_ids.active',
+        'attendance_ids', 'attendance_ids.status', 'attendance_ids.date',
+        'score_line_ids', 'score_line_ids.score', 'score_line_ids.is_graded',
+        'score_line_ids.grade_points',
+    )
+
+    def _compute_profile_metrics(self):
+        for student in self:
+            student.profile_subject_count = len(
+                student.subject_ids.filtered(lambda subject: subject.active)
+            )
+            today = fields.Date.context_today(student)
+            attendance = student.attendance_ids.filtered(
+                lambda record: record.date and record.date <= today
+            )
+            countable_attendance = attendance.filtered(
+                lambda record: record.status in ('present', 'absent', 'late')
+            )
+            attended = countable_attendance.filtered(
+                lambda record: record.status in ('present', 'late')
+            )
+            student.profile_attendance_rate = (
+                (len(attended) / len(countable_attendance))
+                if countable_attendance else 0.0
+            )
+            finalized_scores = student.score_line_ids.filtered(lambda line: line.is_graded)
+            student.profile_average_score = (
+                sum(finalized_scores.mapped('score')) / len(finalized_scores)
+                if finalized_scores else 0.0
+            )
+            # Match the transcript GPA calculation: only finalized, effective
+            # attempts contribute. A finalized make-up result replaces the
+            # corresponding regular attempt through score_line_ids.
+            gpa_lines = finalized_scores.filtered(
+                lambda line: line.score is not False and line.score is not None
+            )
+            student.profile_gpa = (
+                sum(gpa_lines.mapped('grade_points')) / len(gpa_lines)
+                if gpa_lines else 0.0
+            )
+
+    @api.constrains('email')
+    def _check_unique_school_email(self):
+        for student in self:
+            if student.email:
+                ensure_unique_school_email(
+                    self.env,
+                    student.email,
+                    student_id=student.id,
+                    enrollment_student_id=student.enrollment_student_id,
+                    user_id=student.user_id.id,
+                )
+
+    def action_create_user(self):
+        """Create an internal student login, linked to this student profile."""
+        self.ensure_one()
+        if not (self.env.user.has_group('base.group_system') or self.env.user.has_group('school_system.group_school_admin')):
+            raise AccessError(_('Only an administrator can create student accounts.'))
+        if self.user_id:
+            raise UserError(_('This student already has a user account.'))
+
+        email = normalize_school_email(self.email)
+        if not email or '@' not in email or any(character.isspace() for character in email):
+            raise UserError(_('Enter a valid student email address before creating an account.'))
+        ensure_unique_school_email(
+            self.env, email, student_id=self.id,
+            enrollment_student_id=self.enrollment_student_id,
+        )
+
+        role = self.env.ref('school_system.group_school_student')
+        temporary_password = secrets.token_urlsafe(24)
+        user = self.env['res.users'].sudo().with_context(no_reset_password=True).create({
+            'name': self.name,
+            'login': email,
+            'email': email,
+            'password': temporary_password,
+            'company_id': self.env.company.id,
+            'company_ids': [Command.set([self.env.company.id])],
+            'tz': self.env.user.tz or 'Asia/Phnom_Penh',
+        })
+        # Odoo 19 manages membership from res.groups.user_ids.
+        role.sudo().write({'user_ids': [Command.link(user.id)]})
+        self.sudo().write({'user_id': user.id})
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Student account created'),
+                'message': _('Login: %(login)s | Temporary password: %(password)s. Share it securely and ask the user to change it after their first sign-in.', login=email, password=temporary_password),
+                'type': 'success',
+                'sticky': True,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'},
+            },
+        }
+
+    @api.model
+    def action_open_my_profile(self):
+        """Open the authenticated student's own read-only profile."""
+        user = self.env.user
+        if not user.has_group('school_system.group_school_student'):
+            raise AccessError(_('Only student accounts can open My Profile.'))
+
+        # Resolve the account link independently of student record rules. The
+        # returned form is still opened as the real user, and the profile rule
+        # continues to enforce user_id == the authenticated user.
+        student = self.sudo().with_context(active_test=False).search(
+            [('user_id', '=', user.id)], limit=2,
+        )
+        if not student:
+            raise UserError(_(
+                'No student profile is linked to this account. Please contact the school administrator.'
+            ))
+        if len(student) > 1:
+            raise AccessError(_('More than one student profile is linked to this account.'))
+
+        # Fail with a clear access check before returning the window action.
+        student_as_user = student.with_user(user)
+        student_as_user.check_access_rights('read')
+        student_as_user.check_access_rule('read')
+
+        profile_view = self.env.ref(
+            'school_system.view_school_student_my_profile_form'
+        )
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('My Profile'),
+            'res_model': 'school.student',
+            'res_id': student.id,
+            'view_mode': 'form',
+            'views': [(profile_view.id, 'form')],
+            'target': 'current',
+            'context': {
+                'form_view_initial_mode': 'readonly',
+                'create': False,
+                'edit': False,
+                'delete': False,
+            },
+        }
 
     def action_print_transcript(self):
         self.ensure_one()
@@ -210,6 +413,10 @@ class SchoolStudent(models.Model):
         remains with the classroom where it was originally recorded.
         """
         vals = dict(vals)
+        if 'email' in vals:
+            vals['email'] = normalize_school_email(vals.get('email')) or False
+            if not vals['email'] and any(student.user_id for student in self):
+                raise ValidationError(_('A student with a user account must keep a login email.'))
         class_changed = 'class_id' in vals
         previous_class_by_student = {}
 
@@ -233,6 +440,29 @@ class SchoolStudent(models.Model):
                 )
 
         result = super().write(vals)
+
+        if 'email' in vals:
+            for student in self:
+                if student.user_id:
+                    student.user_id.sudo().write({
+                        'login': student.email,
+                        'email': student.email,
+                        'name': student.name,
+                    })
+                # Applicants remain the authoritative student contact profile.
+                # If an administrator edits the mirrored School Student, keep
+                # the linked applicant in sync without recursively mirroring it.
+                if (
+                    student.enrollment_student_id
+                    and not self.env.context.get('from_enrollment_system')
+                ):
+                    applicant = self.env['enroll.student'].sudo().browse(
+                        student.enrollment_student_id
+                    ).exists()
+                    if applicant and applicant.email != student.email:
+                        applicant.with_context(from_school_student=True).write({
+                            'email': student.email,
+                        })
 
         if class_changed and not self.env.context.get('from_enrollment_system'):
             today = fields.Date.context_today(self)
@@ -260,7 +490,9 @@ class SchoolStudent(models.Model):
             raise AccessError(
                 'Students must be created through the Enrollment System.'
             )
-
+        for vals in vals_list:
+            if 'email' in vals:
+                vals['email'] = normalize_school_email(vals.get('email')) or False
         return super().create(vals_list)
 
     def _create_school_student(self, enrollment=None):

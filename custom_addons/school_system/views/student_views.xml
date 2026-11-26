@@ -12,7 +12,6 @@
                 <field name="phone"/>
                 <field name="email"/>
                 <field name="class_id"/>
-                <field name="teacher_id"/>
                 <field name="status"/>
             </list>
         </field>
@@ -53,7 +52,6 @@
                 <field name="phone"/>
                 <field name="email"/>
                 <field name="class_id"/>
-                <field name="teacher_id"/>
                 <field name="status"/>
                 <field name="date_of_birth"/>
                 <field name="gender"/>
@@ -74,7 +72,6 @@
                                     <span t-attf-class="o_school_student_status status_{{ record.status.raw_value or 'active' }}" t-esc="record.status.value or 'Active'"/>
                                 </div>
                                 <div class="o_school_student_id"><i class="fa fa-id-card me-2"/><span t-esc="record.student_id.value or '-'"/></div>
-                                <div t-if="record.teacher_id.value" class="o_school_student_line"><i class="fa fa-user me-2"/><span t-esc="record.teacher_id.value"/></div>
                                 <div t-if="record.class_id.value" class="o_school_student_line"><i class="fa fa-users me-2"/><span t-esc="record.class_id.value"/></div>
                                 <div t-if="record.email.value" class="o_school_student_line"><i class="fa fa-envelope me-2"/><span t-esc="record.email.value"/></div>
                                 <div t-if="record.phone.value" class="o_school_student_line"><i class="fa fa-phone me-2"/><span t-esc="record.phone.value"/></div>
@@ -94,6 +91,14 @@
             <form create="0">
                 <header>
                     <button
+                        name="action_create_user"
+                        type="object"
+                        string="Create User"
+                        class="btn-primary"
+                        groups="base.group_system,school_system.group_school_admin"
+                        invisible="user_id or not email"
+                    />
+                    <button
                         name="action_print_transcript"
                         type="object"
                         string="Print Transcript"
@@ -108,13 +113,24 @@
                 </header>
                 <sheet>
 
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_view_makeup_subjects"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-refresh">
+                            <field name="makeup_count" widget="statinfo" string="Makeup"/>
+                        </button>
+                    </div>
+
                     <group string="Student Photo">
                         <field name="image_128" invisible="1"/>
                         <field name="write_date" invisible="1"/>
+                        <field name="enrollment_student_id" invisible="1"/>
                         <field
                             name="image_1920"
                             widget="image"
                             nolabel="1"
+                            readonly="enrollment_student_id != 0"
                             class="oe_avatar"
                             options="{'preview_image': 'image_128'}"
                         />
@@ -134,8 +150,8 @@
 
                         <group string="Major Information">
                             <field name="class_id"/>
-                            <field name="teacher_id"/>
                             <field name="status" readonly="1"/>
+                            <field name="user_id" readonly="1" groups="base.group_system,school_system.group_school_admin"/>
                         </group>
                     </group>
 

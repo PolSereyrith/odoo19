@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Native Odoo weekly calendar for each student's or teacher's own timetable. -->
+    <record id="view_school_schedule_calendar" model="ir.ui.view">
+        <field name="name">school.schedule.calendar.event.calendar</field>
+        <field name="model">school.schedule.calendar.event</field>
+        <field name="arch" type="xml">
+            <calendar string="My Weekly Schedule"
+                      date_start="start_datetime"
+                      date_stop="stop_datetime"
+                      color="color"
+                      mode="week"
+                      scales="day,week,month"
+                      event_open_popup="true"
+                      quick_create="false"
+                      create="false"
+                      edit="false"
+                      delete="false">
+                <field name="name"/>
+                <field name="subject_id"/>
+                <field name="teacher_id" filters="1"/>
+                <field name="classroom_id" filters="1"/>
+                <field name="shift" filters="1"/>
+                <field name="room"/>
+                <field name="period"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_school_schedule_calendar_list" model="ir.ui.view">
+        <field name="name">school.schedule.calendar.event.list</field>
+        <field name="model">school.schedule.calendar.event</field>
+        <field name="arch" type="xml">
+            <list string="My Timetable Occurrences" create="false" edit="false" delete="false"
+                  default_order="start_datetime">
+                <field name="start_datetime"/>
+                <field name="stop_datetime"/>
+                <field name="subject_id"/>
+                <field name="classroom_id"/>
+                <field name="shift"/>
+                <field name="teacher_id"/>
+                <field name="room" optional="show"/>
+                <field name="period" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_school_schedule_calendar_form" model="ir.ui.view">
+        <field name="name">school.schedule.calendar.event.form</field>
+        <field name="model">school.schedule.calendar.event</field>
+        <field name="arch" type="xml">
+            <form string="Timetable Period" create="false" edit="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Class Schedule">
+                            <field name="start_datetime"/>
+                            <field name="stop_datetime"/>
+                            <field name="occurrence_date"/>
+                            <field name="period"/>
+                        </group>
+                        <group string="Academic Details">
+                            <field name="subject_id"/>
+                            <field name="classroom_id"/>
+                            <field name="shift"/>
+                            <field name="teacher_id"/>
+                            <field name="room"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_school_schedule_calendar_search" model="ir.ui.view">
+        <field name="name">school.schedule.calendar.event.search</field>
+        <field name="model">school.schedule.calendar.event</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Subject or Class"/>
+                <field name="subject_id"/>
+                <field name="teacher_id"/>
+                <field name="classroom_id"/>
+                <filter name="upcoming" string="Upcoming" domain="[('occurrence_date', '&gt;=', context_today())]"/>
+                <group>
+                    <filter name="group_subject" string="Subject" context="{'group_by': 'subject_id'}"/>
+                    <filter name="group_teacher" string="Teacher" context="{'group_by': 'teacher_id'}"/>
+                    <filter name="group_class" string="Class" context="{'group_by': 'classroom_id'}"/>
+                    <filter name="group_shift" string="Shift" context="{'group_by': 'shift'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>

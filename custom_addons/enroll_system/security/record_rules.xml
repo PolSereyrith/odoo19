@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Students may also see classrooms linked to their own make-up subject snapshots. -->
+    <record id="school_system.rule_school_student_own_classroom" model="ir.rule">
+        <field name="domain_force">['|', '|', '|', '|', ('student_ids.user_id', '=', user.id), ('id', 'in', user.school_makeup_class_ids.ids), ('enrollment_ids.school_student_id.user_id', '=', user.id), ('enrollment_ids.student_id.school_student_id', '=', user.school_student_id.id), ('attendance_ids.student_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <!-- Students: their regular class/current shift plus only make-up timetables
+         explicitly linked to their own active make-up subject snapshots. -->
+    <record id="rule_enroll_schedule_student_own_shift" model="ir.rule">
+        <field name="name">Students: own class and shift schedule</field>
+        <field name="model_id" ref="model_enroll_schedule"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">['|', '&amp;', ('classroom_id.student_ids.user_id', '=', user.id), ('shift', '=', user.school_student_id.shift), ('id', 'in', user.school_makeup_schedule_ids.ids)]</field>
+    </record>
+    <record id="rule_enroll_schedule_slot_student_own_shift" model="ir.rule">
+        <field name="name">Students: own class and shift timetable slots</field>
+        <field name="model_id" ref="model_enroll_schedule_slot"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">['|', '&amp;', ('schedule_id.classroom_id.student_ids.user_id', '=', user.id), ('schedule_id.shift', '=', user.school_student_id.shift), ('schedule_id', 'in', user.school_makeup_schedule_ids.ids)]</field>
+    </record>
+
+    <!-- Teachers: classrooms and shifts are visible when they coordinate the class
+         or have at least one timetable assignment in the shift. -->
+    <record id="rule_school_classroom_teacher_scope" model="ir.rule">
+        <field name="name">Teachers: managed classrooms only</field>
+        <field name="model_id" ref="school_system.model_school_classroom"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">['|', ('teacher_id.user_id', '=', user.id), ('schedule_ids.slot_ids.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_enroll_schedule_teacher_scope" model="ir.rule">
+        <field name="name">Teachers: managed timetable shifts only</field>
+        <field name="model_id" ref="model_enroll_schedule"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">['|', ('classroom_id.teacher_id.user_id', '=', user.id), ('slot_ids.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_enroll_schedule_slot_teacher_scope" model="ir.rule">
+        <field name="name">Teachers: own specialized timetable periods only</field>
+        <field name="model_id" ref="model_enroll_schedule_slot"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('teacher_id.user_id', '=', user.id), ('subject_id', 'in', user.school_teacher_id.specialization_subject_ids.ids)]</field>
+    </record>
+
+    <record id="rule_school_student_teacher_scope" model="ir.rule">
+        <field name="name">Teachers: students assigned to their subjects</field>
+        <field name="model_id" ref="school_system.model_school_student"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">['|', ('class_id.teacher_id.user_id', '=', user.id), ('subject_ids.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_teacher_student_scope" model="ir.rule">
+        <field name="name">Students: teachers assigned to their profile, subjects or schedule</field>
+        <field name="model_id" ref="school_system.model_school_teacher"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">['|', '|', '|', ('user_id', '=', user.id), ('student_ids.user_id', '=', user.id), ('student_subject_ids.student_id.user_id', '=', user.id), '&amp;', ('schedule_slot_ids.schedule_id.classroom_id.student_ids.user_id', '=', user.id), ('schedule_slot_ids.schedule_id.shift', '=', user.school_student_id.shift)]</field>
+    </record>
+    <record id="rule_school_teacher_own_profile" model="ir.rule">
+        <field name="name">Teachers: own teacher profile</field>
+        <field name="model_id" ref="school_system.model_school_teacher"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), '|', ('schedule_slot_ids.schedule_id.classroom_id.teacher_id.user_id', '=', user.id), ('schedule_slot_ids.schedule_id.slot_ids.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_school_student_subject_teacher_scope" model="ir.rule">
+        <field name="name">Teachers: assigned student subjects only</field>
+        <field name="model_id" ref="school_system.model_school_student_subject"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">['|', ('teacher_id.user_id', '=', user.id), '|', ('student_id.class_id.teacher_id.user_id', '=', user.id), ('class_id.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_student_score_teacher_scope" model="ir.rule">
+        <field name="name">Teachers: score records for assigned subjects</field>
+        <field name="model_id" ref="school_system.model_school_student_score"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('subject_score_ids.subject_id.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_student_score_line_teacher_scope" model="ir.rule">
+        <field name="name">Teachers: assigned subject score lines only</field>
+        <field name="model_id" ref="school_system.model_school_student_score_line"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('subject_id.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_attendance_teacher_scope" model="ir.rule">
+        <field name="name">Teachers: attendance for their own assigned subjects only</field>
+        <field name="model_id" ref="school_system.model_school_attendance"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('teacher_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <!-- Students can read only their own enrollment history in My Profile. -->
+    <record id="rule_enroll_enrollment_student_own_profile" model="ir.rule">
+        <field name="name">Students: own enrollment history</field>
+        <field name="model_id" ref="model_enroll_enrollment"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">['|', ('school_student_id.user_id', '=', user.id), ('student_id.school_student_id', '=', user.school_student_id.id)]</field>
+    </record>
+
+    <!-- Annual certificate wizards are limited to the authenticated student's own profile. -->
+    <record id="rule_school_student_certificate_wizard_own" model="ir.rule">
+        <field name="name">Students: own annual certificate wizard</field>
+        <field name="model_id" ref="model_school_student_certificate_wizard"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('school_student_id.user_id', '=', user.id)]</field>
+    </record>
+
+</odoo>

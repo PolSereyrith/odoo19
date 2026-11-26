@@ -8,7 +8,7 @@
             <xpath expr="//kanban" position="inside">
                 <field name="academic_stage_display"/>
             </xpath>
-            <xpath expr="//t[@t-name='card']//div[@t-if='record.teacher_id.value']" position="replace">
+            <xpath expr="//t[@t-name='card']//div[contains(@class, 'o_school_student_id')]" position="after">
                 <div t-if="record.academic_stage_display.value" class="o_school_student_line">
                     <i class="fa fa-graduation-cap me-2"/>
                     <span t-esc="record.academic_stage_display.value"/>
@@ -22,10 +22,7 @@
         <field name="model">school.student</field>
         <field name="inherit_id" ref="school_system.view_school_student_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//group[field[@name='class_id'] and field[@name='teacher_id']]" position="attributes">
-                <attribute name="string">Major Information</attribute>
-            </xpath>
-            <xpath expr="//group[field[@name='class_id'] and field[@name='teacher_id']]" position="inside">
+            <xpath expr="//group[field[@name='class_id'] and field[@name='status']]" position="inside">
                 <field name="academic_stage_display" string="Academic Stage" readonly="1"/>
                 <field name="enrollment_date" string="Enrollment Date" readonly="1"/>
             </xpath>

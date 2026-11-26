@@ -1,0 +1,33 @@
+.o_school_teacher_profile_form {
+    .o_school_teacher_profile_hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        margin: 0 0 1.25rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 18px;
+        background: linear-gradient(125deg, #f5f8ff 0%, #ffffff 70%);
+    }
+    .o_school_teacher_profile_identity { display: flex; align-items: center; gap: 1.25rem; min-width: 0; }
+    .o_school_teacher_profile_avatar img { width: 112px; height: 112px; object-fit: cover; border-radius: 18px; }
+    .o_school_teacher_profile_eyebrow { color: #64748b; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+    .o_school_teacher_profile_intro h1 { margin: .2rem 0 .35rem; font-size: 1.8rem; font-weight: 700; }
+    .o_school_teacher_profile_meta { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .2rem 0; color: #475569; }
+    .o_school_teacher_profile_meta span { font-size: 10px; font-weight: 700; letter-spacing: .08em; color: #64748b; }
+    .o_school_teacher_profile_intro p { margin: .6rem 0 0; color: #64748b; }
+    .o_school_teacher_profile_actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .o_school_teacher_profile_metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; margin: 0 0 1.25rem; }
+    .o_school_teacher_profile_metrics > div { padding: 1rem 1.1rem; border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; }
+    .o_school_teacher_profile_metrics span { display: block; color: #64748b; font-size: 12px; margin-bottom: .4rem; }
+    .o_school_teacher_profile_metrics strong { font-size: 1.35rem; color: #0f172a; }
+}
+.o_school_profile_section_intro { padding: .5rem 0 1rem; }
+.o_school_profile_section_intro h3 { margin: 0 0 .3rem; font-size: 1.1rem; font-weight: 650; }
+.o_school_profile_section_intro p { margin: 0; color: #64748b; }
+.o_school_teacher_profile_form .o_notebook_headers { border-bottom: 1px solid #e5e7eb; }
+@media (max-width: 900px) {
+    .o_school_teacher_profile_form .o_school_teacher_profile_hero { align-items: flex-start; flex-direction: column; }
+    .o_school_teacher_profile_form .o_school_teacher_profile_metrics { grid-template-columns: 1fr; }
+}

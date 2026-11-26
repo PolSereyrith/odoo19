@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Assignments: teachers see their own classes; students see published work for enrolled subjects. -->
+    <record id="rule_school_assignment_teacher" model="ir.rule">
+        <field name="name">Teachers: own assignments</field>
+        <field name="model_id" ref="model_school_assignment"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_assignment_student" model="ir.rule">
+        <field name="name">Students: open and completed assignments for enrolled subjects</field>
+        <field name="model_id" ref="model_school_assignment"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('state', 'in', ['published', 'closed']), ('id', 'in', user.school_student_id.assignment_ids.ids)]</field>
+    </record>
+
+    <record id="rule_school_assignment_submission_teacher" model="ir.rule">
+        <field name="name">Teachers: submissions to own assignments</field>
+        <field name="model_id" ref="model_school_assignment_submission"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('assignment_id.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_assignment_submission_student" model="ir.rule">
+        <field name="name">Students: own assignment submissions</field>
+        <field name="model_id" ref="model_school_assignment_submission"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('student_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_school_exam_teacher" model="ir.rule">
+        <field name="name">Teachers: own examinations</field>
+        <field name="model_id" ref="model_school_exam"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_exam_student" model="ir.rule">
+        <field name="name">Students: published and completed examinations for enrolled subjects</field>
+        <field name="model_id" ref="model_school_exam"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('state', 'in', ['published', 'done']), ('id', 'in', user.school_student_id.exam_ids.ids)]</field>
+    </record>
+
+    <record id="rule_school_exam_result_teacher" model="ir.rule">
+        <field name="name">Teachers: results for own examinations</field>
+        <field name="model_id" ref="model_school_exam_result"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('exam_id.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_school_exam_result_student" model="ir.rule">
+        <field name="name">Students: own examination results</field>
+        <field name="model_id" ref="model_school_exam_result"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">[('student_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <!-- Students: public holidays, school-wide/student-wide events and notices targeted to their profile/class. -->
+    <record id="rule_school_calendar_student" model="ir.rule">
+        <field name="name">Students: relevant school calendar events</field>
+        <field name="model_id" ref="custom_calendar.model_custom_calendar_event"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">['|', '|', '|', '|', ('is_public_holiday', '=', True), ('school_event_type', '=', 'holiday'), ('category', '=', 'holiday'), ('audience', 'in', ['all_school', 'students']), '&amp;', ('audience', '=', 'selected'), '|', ('school_student_ids', 'in', [user.school_student_id.id]), ('classroom_ids', 'in', user.school_student_id.class_id.ids + user.school_makeup_class_ids.ids)]</field>
+    </record>
+
+    <!-- Teachers: public holidays, school-wide/teacher-wide events and notices targeted to their profile/classes. -->
+    <record id="rule_school_calendar_teacher" model="ir.rule">
+        <field name="name">Teachers: relevant school calendar events</field>
+        <field name="model_id" ref="custom_calendar.model_custom_calendar_event"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">['|', '|', '|', '|', ('is_public_holiday', '=', True), ('school_event_type', '=', 'holiday'), ('category', '=', 'holiday'), ('audience', 'in', ['all_school', 'teachers']), '&amp;', ('audience', '=', 'selected'), '|', ('school_teacher_ids', 'in', [user.school_teacher_id.id]), '|', ('classroom_ids.teacher_id.user_id', '=', user.id), ('classroom_ids.schedule_ids.slot_ids.teacher_id.user_id', '=', user.id)]</field>
+    </record>
+
+
+    <!-- Dated timetable occurrences are scoped directly to the student's class/shift or the teacher's assigned periods. -->
+    <record id="rule_school_schedule_calendar_event_student" model="ir.rule">
+        <field name="name">Students: own class and make-up timetable events</field>
+        <field name="model_id" ref="model_school_schedule_calendar_event"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="domain_force">['|', '&amp;', ('classroom_id', '=', user.school_student_id.class_id.id), ('shift', '=', user.school_student_id.shift), ('schedule_id', 'in', user.school_makeup_schedule_ids.ids)]</field>
+    </record>
+    <record id="rule_school_schedule_calendar_event_teacher" model="ir.rule">
+        <field name="name">Teachers: own assigned timetable events</field>
+        <field name="model_id" ref="model_school_schedule_calendar_event"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_teacher'))]"/>
+        <field name="domain_force">[('teacher_id.user_id', '=', user.id)]</field>
+    </record>
+
+</odoo>

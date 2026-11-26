@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Teachers: Programme comes from curriculum specializations and active subject assignments. -->
+    <record id="view_school_teacher_search_programme_specialization_filters" model="ir.ui.view">
+        <field name="name">school.teacher.search.programme.specialization.filters</field>
+        <field name="model">school.teacher</field>
+        <field name="inherit_id" ref="school_system.view_school_teacher_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <searchpanel>
+                    <field name="programme_ids" string="Programme" select="multi"/>
+                    <field name="specialization_subject_ids" string="Specialization" select="multi"/>
+                </searchpanel>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Classrooms: filter by their configured Major/Programme and academic year. -->
+    <record id="view_school_classroom_search_programme_year_filters" model="ir.ui.view">
+        <field name="name">school.classroom.search.programme.year.filters</field>
+        <field name="model">school.classroom</field>
+        <field name="inherit_id" ref="school_system.view_school_classroom_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <searchpanel>
+                    <field name="major_id" string="Programme" select="multi"/>
+                    <field name="year_level" string="Year" select="multi" expand="1"/>
+                </searchpanel>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Scores: filter the unified regular/make-up score register by subject year and attempt type. -->
+    <record id="view_school_score_line_search_year_type_filters" model="ir.ui.view">
+        <field name="name">school.student.score.line.search.year.type.filters</field>
+        <field name="model">school.student.score.line</field>
+        <field name="inherit_id" ref="school_system.view_school_student_score_line_combined_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search/field[@name='term_name']" position="after">
+                <field name="year_level" string="Year"/>
+            </xpath>
+            <!-- The parent Scores search view already defines one searchpanel for attempt_type_filter_id.
+                 Extend that panel instead of adding a second one (Odoo permits only one). -->
+            <xpath expr="//search/searchpanel/field[@name='attempt_type_filter_id']" position="before">
+                <field name="year_level" string="Year" select="multi" expand="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

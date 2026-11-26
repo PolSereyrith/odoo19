@@ -13,7 +13,7 @@
                 <field name="email" optional="hide"/>
                 <field name="current_class_id"/>
                 <field name="original_class_id" optional="hide"/>
-                <field name="status" widget="badge" decoration-success="status in ['enrolled', 'graduated']" decoration-warning="status in ['approved', 'on_hold']" decoration-danger="status == 'withdrawn'"/>
+                <field name="status" widget="badge" readonly="1" decoration-success="status in ['enrolled', 'graduated']" decoration-warning="status in ['approved', 'on_hold']" decoration-danger="status == 'withdrawn'"/>
             </list>
         </field>
     </record>
@@ -27,6 +27,10 @@
                     <button name="action_add_major_enrollment" string="Add Major Enrollment" type="object" class="btn-primary" icon="fa-plus"/>
                 </header>
                 <sheet>
+                    <group string="Student Photo">
+                            <field name="image_128" invisible="1"/>
+                            <field name="image_1920" widget="image" nolabel="1" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+                        </group>
                     <group>
                         <group string="Student Information">
                             <field name="student_id" readonly="1"/>
@@ -38,17 +42,14 @@
                             <field name="gender"/>
                             <field name="phone"/>
                             <field name="email"/>
-                            <field name="status"/>
+                            <field name="partner_id" string="Invoice Contact" readonly="1"/>
+                            <field name="status" readonly="1"/>
                         </group>
                         <group string="Current &amp; Original Class">
                             <field name="current_class_id" readonly="1"/>
                             <field name="original_class_id" readonly="1"/>
-                            <field name="year_level"/>
+                            <field name="year_level" readonly="1"/>
                             <field name="active"/>
-                        </group>
-                        <group string="Student Photo">
-                            <field name="image_128" invisible="1"/>
-                            <field name="image_1920" widget="image" nolabel="1" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
                         </group>
                     </group>
                     <notebook>
@@ -77,7 +78,7 @@
     </record>
 
     <record id="action_enroll_student" model="ir.actions.act_window">
-        <field name="name">Applicants &amp; Students</field>
+        <field name="name">Applicants</field>
         <field name="res_model">enroll.student</field>
         <field name="view_mode">list,form</field>
     </record>

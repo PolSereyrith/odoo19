@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="sequence_school_leave_request" model="ir.sequence">
+        <field name="name">School Leave Permission</field>
+        <field name="code">school.leave.request</field>
+        <field name="prefix">LEAVE/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="sequence_school_supply_request" model="ir.sequence">
+        <field name="name">School Supplies Request</field>
+        <field name="code">school.supply.request</field>
+        <field name="prefix">SUP/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

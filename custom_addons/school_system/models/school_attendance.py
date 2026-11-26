@@ -53,81 +53,67 @@ class SchoolAttendance(models.Model):
 
     @api.model
     def _cron_generate_daily_attendance(self):
-        """Create today's attendance using the current School System class.
+        """Create today's base attendance rows from active subject snapshots.
 
-        For regular enrollments, school.student.class_id is authoritative.
-        The enrollment's original class is deliberately not rewritten. Makeup
-        attendance continues to use the class selected on its makeup enrollment.
+        This implementation deliberately depends only on School System models.
+        The Enrollment System overrides it with subject-level attendance when
+        that optional module is installed.
         """
         today = fields.Date.context_today(self)
-        Classroom = self.env['school.classroom'].sudo()
-        Enrollment = self.env['enroll.enrollment'].sudo()
-        Attendance = self.sudo()
         valid_shifts = ('morning', 'afternoon', 'night')
-        active_statuses = ('approved', 'enrolled')
+        Snapshot = self.env['school.student.subject'].sudo()
+        Attendance = self.sudo()
 
-        classrooms = Classroom.search([('active', '=', True)])
-        classroom_ids = set(classrooms.ids)
-        students_by_class_shift = {}
-
-        enrollments = Enrollment.search([
+        snapshots = Snapshot.search([
+            ('active', '=', True),
             ('shift', 'in', list(valid_shifts)),
-            ('status', 'in', list(active_statuses)),
-            ('school_student_id', '!=', False),
-        ], order='enrollment_date desc, id desc')
-
-        # The search is globally ordered, so the first eligible regular
-        # enrollment encountered is the latest regular shift for that student.
-        latest_regular_student_ids = set()
-        for enrollment in enrollments:
-            student = enrollment.school_student_id
-            if (
-                not student
-                or not student.active
-                or student.status != 'active'
-                or enrollment.shift not in valid_shifts
-            ):
+            ('student_id.active', '=', True),
+            ('student_id.status', '=', 'active'),
+        ])
+        students_by_class_shift = {}
+        for snapshot in snapshots:
+            student = snapshot.student_id
+            classroom = snapshot.class_id or (
+                student.class_id if not snapshot.is_makeup else False
+            )
+            if not classroom or not classroom.active or not snapshot.shift:
                 continue
-
-            if enrollment.is_makeup:
-                # Makeup attendance belongs to the makeup enrollment's class,
-                # independently of the student's regular classroom.
-                target_class_id = enrollment.class_id.id
-            else:
-                if student.id in latest_regular_student_ids:
-                    continue
-                latest_regular_student_ids.add(student.id)
-                # Always use the class currently selected on the School Student.
-                target_class_id = student.class_id.id
-
-            if not target_class_id or target_class_id not in classroom_ids:
-                continue
-
-            key = (target_class_id, enrollment.shift)
+            key = (classroom.id, snapshot.shift)
             students_by_class_shift.setdefault(key, set()).add(student.id)
 
-        for classroom in classrooms:
-            for shift in valid_shifts:
-                student_ids = students_by_class_shift.get((classroom.id, shift), set())
-                if not student_ids:
-                    continue
+        if not students_by_class_shift:
+            return True
 
-                existing_ids = set(Attendance.search([
-                    ('class_id', '=', classroom.id),
-                    ('shift', '=', shift),
-                    ('date', '=', today),
-                    ('student_id', 'in', list(student_ids)),
-                ]).mapped('student_id').ids)
-                missing_ids = student_ids - existing_ids
-                if missing_ids:
-                    Attendance.create([
-                        {
-                            'class_id': classroom.id,
-                            'shift': shift,
-                            'student_id': student_id,
-                            'date': today,
-                            'status': 'absent',
-                        }
-                        for student_id in sorted(missing_ids)
-                    ])
+        class_ids = sorted({key[0] for key in students_by_class_shift})
+        student_ids = sorted({
+            student_id
+            for ids in students_by_class_shift.values()
+            for student_id in ids
+        })
+        existing = Attendance.search([
+            ('date', '=', today),
+            ('class_id', 'in', class_ids),
+            ('student_id', 'in', student_ids),
+            ('shift', 'in', list(valid_shifts)),
+        ])
+        existing_keys = {
+            (record.class_id.id, record.shift, record.student_id.id)
+            for record in existing
+        }
+
+        create_values = []
+        for (class_id, shift), current_student_ids in students_by_class_shift.items():
+            for student_id in sorted(current_student_ids):
+                key = (class_id, shift, student_id)
+                if key in existing_keys:
+                    continue
+                create_values.append({
+                    'class_id': class_id,
+                    'shift': shift,
+                    'student_id': student_id,
+                    'date': today,
+                    'status': 'absent',
+                })
+        if create_values:
+            Attendance.create(create_values)
         return True

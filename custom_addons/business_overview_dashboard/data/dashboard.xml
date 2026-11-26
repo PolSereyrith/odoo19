@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Native Odoo Dashboards sidebar section, not an app/menu. -->
+    <record id="dashboard_group_business_overview" model="spreadsheet.dashboard.group">
+        <field name="name">Business Overview</field>
+        <field name="sequence">250</field>
+    </record>
+
+    <!-- Publish the native Odoo Spreadsheet Dashboard to authorized admins. -->
+    <record id="dashboard_product_business_overview" model="spreadsheet.dashboard">
+        <field name="name">Product Business Overview</field>
+        <field name="dashboard_group_id" ref="dashboard_group_business_overview"/>
+        <field name="sequence">10</field>
+        <field name="is_published" eval="True"/>
+        <!-- Financial and stock aggregates are restricted to system/school administrators. -->
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+    </record>
+</odoo>

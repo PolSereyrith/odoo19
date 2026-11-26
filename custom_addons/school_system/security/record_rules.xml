@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Student profiles are tied to the authenticated account. -->
+    <record id="rule_school_student_own_profile" model="ir.rule">
+        <field name="name">Students: own student profile</field>
+        <field name="model_id" ref="model_school_student"/>
+        <field name="groups" eval="[(4, ref('group_school_student'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_school_student_own_classroom" model="ir.rule">
+        <field name="name">Students: own classroom only</field>
+        <field name="model_id" ref="model_school_classroom"/>
+        <field name="groups" eval="[(4, ref('group_school_student'))]"/>
+        <field name="domain_force">[('student_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_school_student_own_subjects" model="ir.rule">
+        <field name="name">Students: own subject snapshots</field>
+        <field name="model_id" ref="model_school_student_subject"/>
+        <field name="groups" eval="[(4, ref('group_school_student'))]"/>
+        <field name="domain_force">[('student_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_school_student_own_scores" model="ir.rule">
+        <field name="name">Students: own score records</field>
+        <field name="model_id" ref="model_school_student_score"/>
+        <field name="groups" eval="[(4, ref('group_school_student'))]"/>
+        <field name="domain_force">[('student_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_school_student_own_score_lines" model="ir.rule">
+        <field name="name">Students: own score lines</field>
+        <field name="model_id" ref="model_school_student_score_line"/>
+        <field name="groups" eval="[(4, ref('group_school_student'))]"/>
+        <field name="domain_force">[('student_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_school_student_own_attendance" model="ir.rule">
+        <field name="name">Students: own attendance records</field>
+        <field name="model_id" ref="model_school_attendance"/>
+        <field name="groups" eval="[(4, ref('group_school_student'))]"/>
+        <field name="domain_force">[('student_id.user_id', '=', user.id)]</field>
+    </record>
+</odoo>

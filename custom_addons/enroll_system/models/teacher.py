@@ -18,6 +18,31 @@ class SchoolTeacher(models.Model):
     student_subject_ids = fields.One2many(
         'school.student.subject', 'teacher_id', string='Teaching Assignments',
     )
+    schedule_slot_ids = fields.One2many(
+        'enroll.schedule.slot', 'teacher_id', string='Timetable Assignments',
+    )
+    programme_ids = fields.Many2many(
+        'enroll.major',
+        'school_teacher_programme_rel',
+        'teacher_id', 'major_id',
+        string='Programmes',
+        compute='_compute_programme_ids',
+        store=True,
+        readonly=True,
+    )
+
+    @api.depends(
+        'specialization_subject_ids.major_id',
+        'student_subject_ids.active',
+        'student_subject_ids.major_id',
+    )
+    def _compute_programme_ids(self):
+        for teacher in self:
+            specialized_majors = teacher.specialization_subject_ids.mapped('major_id')
+            assigned_majors = teacher.student_subject_ids.filtered(
+                lambda item: item.active and item.major_id
+            ).mapped('major_id')
+            teacher.programme_ids = specialized_majors | assigned_majors
 
     @api.depends(
         'student_ids',
@@ -45,8 +70,8 @@ class SchoolTeacher(models.Model):
             ])
             incompatible = slots.filtered(
                 lambda slot: (
-                    slot.teacher_id.specialization_subject_ids
-                    and slot.subject_id not in slot.teacher_id.specialization_subject_ids
+                    not slot.teacher_id.specialization_subject_ids
+                    or slot.subject_id not in slot.teacher_id.specialization_subject_ids
                 )
             )
             if incompatible:

@@ -1,5 +1,6 @@
 from odoo import api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.fields import Domain
 
 class EnrollmentEnrollment(models.Model):
     _name = 'enroll.enrollment'
@@ -39,7 +40,7 @@ class EnrollmentEnrollment(models.Model):
     )
     major_price = fields.Monetary(
         string='Major Fee', currency_field='currency_id', default=0.0,
-        help='Fee snapshot captured when this enrollment is created.',
+        help='Fee snapshot captured when this enrollment is created. Make-up enrollment costs 25% of the Major fee per selected failed subject.',
     )
     # Keep the original technical field names to preserve existing enrollment data.
     # Legacy fields remain for existing enrollment receipts and integrations.
@@ -55,9 +56,43 @@ class EnrollmentEnrollment(models.Model):
     dormitory_cost = fields.Monetary(string='Dormitory Cost', currency_field='currency_id', default=0.0)
     major_dormitory_available = fields.Boolean(related='major_id.dormitory_available', readonly=True)
     other_cost = fields.Monetary(string='Other Charges', currency_field='currency_id', default=0.0)
+    payment_method = fields.Selection(
+        selection=[('cash', 'Cash'), ('bank', 'Bank')],
+        string='Payment method',
+        copy=False,
+        help="The payment method will be used for enrollment receipt.",
+    )
+    payment_confirmed = fields.Boolean(
+        string='Payment Received', default=False, copy=False, readonly=True,
+        help='Confirmed by an authorized school administrator after the payment is received. If a tuition invoice is linked, its Accounting payment status is used instead.',
+    )
+    payment_confirmed_at = fields.Datetime(
+        string='Payment Confirmed On', readonly=True, copy=False,
+    )
+    payment_confirmed_by = fields.Many2one(
+        'res.users', string='Payment Confirmed By', readonly=True, copy=False,
+    )
+    enroll_duration = fields.Selection(
+        selection=[('one_semester', 'One Semester'), ('full_year', 'One Year')],
+        string='Enrollment Duration',
+        copy=False,
+        help="One Year doubles the regular Major fee and covers both semesters of the same academic year and year level. Make-up enrollment pricing remains based on the failed-subject rule."
+    )
     total_amount = fields.Monetary(
         string='Receipt Total', currency_field='currency_id',
         compute='_compute_total_amount', store=True,
+    )
+
+    is_latest_for_student = fields.Boolean(
+        string='Latest Enrollment for Student',
+        default=False,
+        readonly=True,
+        copy=False,
+        index=True,
+        help=(
+            'Marks the newest regular enrollment and newest make-up enrollment '
+            'for this student. Older records are retained as history.'
+        ),
     )
 
     is_makeup = fields.Boolean(
@@ -238,6 +273,23 @@ class EnrollmentEnrollment(models.Model):
                 ON CONFLICT DO NOTHING
             """)
 
+        # Backfill latest regular and latest make-up records for every student.
+        self.env.cr.execute("""
+            WITH ranked AS (
+                SELECT id,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY student_id, is_makeup
+                           ORDER BY enrollment_date DESC NULLS LAST, id DESC
+                       ) AS row_number
+                  FROM enroll_enrollment
+            )
+            UPDATE enroll_enrollment AS enrollment
+               SET is_latest_for_student = (ranked.row_number = 1)
+              FROM ranked
+             WHERE enrollment.id = ranked.id
+               AND enrollment.is_latest_for_student IS DISTINCT FROM (ranked.row_number = 1)
+        """)
+
     @api.model
     def _many2many_command_ids(self, commands):
         '''Extract the resulting IDs from common ORM Many2many commands.'''
@@ -289,6 +341,54 @@ class EnrollmentEnrollment(models.Model):
             subjects |= self._get_makeup_subject_for_line(failed_line)
         return subjects.filtered(lambda subject: subject and subject.active)
 
+    @api.model
+    def _calculate_makeup_major_price(self, major, failed_lines):
+        """Charge 25% of the Major price for each distinct failed subject."""
+        if not major:
+            return 0.0
+        subject_keys = set()
+        for failed_line in failed_lines:
+            snapshot = failed_line.subject_id
+            subject = snapshot.enroll_subject_id if snapshot else False
+            if subject:
+                key = ('subject', subject.id)
+            else:
+                major_id = failed_line.major_id.id if failed_line.major_id else major.id
+                key = (
+                    'legacy', major_id, failed_line.subject_code or '',
+                    failed_line.subject_name or '',
+                    failed_line.id if not (failed_line.subject_code or failed_line.subject_name) else 0,
+                )
+            subject_keys.add(key)
+        subject_count = len(subject_keys)
+        amount = (major.price or 0.0) * 0.25 * subject_count
+        currency = major.currency_id
+        return currency.round(amount) if currency else amount
+
+    def _get_current_major_fee_amount(self):
+        """Return the duration-adjusted regular fee or make-up subject fee."""
+        self.ensure_one()
+        if not self.major_id:
+            return 0.0
+        if self.is_makeup:
+            # Make-up enrollments retain the dedicated 25%-per-failed-subject rule.
+            return self._calculate_makeup_major_price(
+                self.major_id, self._get_makeup_failed_lines()
+            )
+
+        amount = self.major_id.price or 0.0
+        if self.enroll_duration == 'full_year':
+            amount *= 2
+        currency = self.currency_id or self.major_id.currency_id
+        return currency.round(amount) if currency else amount
+
+    @api.onchange('enroll_duration')
+    def _onchange_enroll_duration(self):
+        """Refresh the Major fee as soon as the enrollment duration changes."""
+        for record in self:
+            if record.major_id:
+                record.major_price = record._get_current_major_fee_amount()
+
     @api.depends(
         'major_price', 'books_required', 'books_cost',
         'book_line_ids', 'book_line_ids.price',
@@ -313,7 +413,7 @@ class EnrollmentEnrollment(models.Model):
     @api.onchange('major_id')
     def _onchange_major_id(self):
         for record in self:
-            record.major_price = record.major_id.price if record.major_id else 0.0
+            record.major_price = record._get_current_major_fee_amount()
             # Fee amounts are copied as enrollment snapshots; changing Major pricing
             # later must not silently rewrite existing receipts.
             record.book_line_ids = [(5, 0, 0)]
@@ -347,6 +447,7 @@ class EnrollmentEnrollment(models.Model):
                 record._prepare_subject_lines()
             elif not record.major_id and not record.is_makeup:
                 record.line_ids = [(5, 0, 0)]
+            record.major_price = record._get_current_major_fee_amount()
         if len(self) == 1 and self.student_id and not self.is_makeup:
             eligible = self._get_eligible_regular_terms(self.student_id, self.major_id)
             return {'domain': {'term_id': [('id', 'in', eligible.ids)]}}
@@ -420,6 +521,41 @@ class EnrollmentEnrollment(models.Model):
             elif record.major_id and record.major_id.dormitory_available and not record.dormitory_cost:
                 record.dormitory_cost = record.major_id.dormitory_price
 
+    def action_mark_payment_received(self):
+        """Record cash/bank receipt after an administrator verifies payment."""
+        if not (
+            self.env.user.has_group('base.group_system')
+            or self.env.user.has_group('school_system.group_school_admin')
+        ):
+            from odoo.exceptions import AccessError
+            raise AccessError('Only a school administrator can confirm enrollment payment.')
+        for enrollment in self:
+            if enrollment.status not in ('approved', 'enrolled', 'completed'):
+                raise UserError('Payment can only be confirmed for an approved or active enrollment.')
+            if not enrollment.payment_method:
+                raise UserError('Select Cash or Bank as the payment method before confirming payment.')
+            enrollment.sudo().write({
+                'payment_confirmed': True,
+                'payment_confirmed_at': fields.Datetime.now(),
+                'payment_confirmed_by': self.env.user.id,
+            })
+        return True
+
+    def action_reopen_payment_confirmation(self):
+        """Allow an administrator to correct an incorrectly confirmed receipt."""
+        if not (
+            self.env.user.has_group('base.group_system')
+            or self.env.user.has_group('school_system.group_school_admin')
+        ):
+            from odoo.exceptions import AccessError
+            raise AccessError('Only a school administrator can change payment confirmation.')
+        self.sudo().write({
+            'payment_confirmed': False,
+            'payment_confirmed_at': False,
+            'payment_confirmed_by': False,
+        })
+        return True
+
     def action_view_receipt_pdf(self):
         self.ensure_one()
         if not self.major_id:
@@ -463,7 +599,7 @@ class EnrollmentEnrollment(models.Model):
             if record.is_makeup:
                 if not record.major_id and len(record.makeup_major_ids) == 1:
                     record.major_id = record.makeup_major_ids[0]
-                    record.major_price = record.major_id.price
+                    record.major_price = record._get_current_major_fee_amount()
                     if record.major_id.currency_id:
                         record.currency_id = record.major_id.currency_id
                 record._set_makeup_term_domain()
@@ -486,6 +622,8 @@ class EnrollmentEnrollment(models.Model):
             if not lines:
                 record.failed_subject_line_id = False
                 record.line_ids = [(5, 0, 0)]
+                if record.is_makeup:
+                    record.major_price = 0.0
                 continue
 
             first_line = lines[0]
@@ -514,7 +652,7 @@ class EnrollmentEnrollment(models.Model):
                 continue
 
             record.major_id = selected_major
-            record.major_price = selected_major.price if selected_major else 0.0
+            record.major_price = record._get_current_major_fee_amount()
             if selected_major and selected_major.currency_id:
                 record.currency_id = selected_major.currency_id
             record.failed_subject_line_id = lines[0] if len(lines) == 1 else False
@@ -544,7 +682,7 @@ class EnrollmentEnrollment(models.Model):
             if record.is_makeup:
                 if not record.major_id and len(record.makeup_major_ids) == 1:
                     record.major_id = record.makeup_major_ids[0]
-                    record.major_price = record.major_id.price
+                    record.major_price = record._get_current_major_fee_amount()
                     if record.major_id.currency_id:
                         record.currency_id = record.major_id.currency_id
                 record._set_makeup_term_domain()
@@ -554,7 +692,7 @@ class EnrollmentEnrollment(models.Model):
                     source_major = source_subjects[:1].major_id if source_subjects else False
                     if source_major and not record.major_id:
                         record.major_id = source_major
-                        record.major_price = source_major.price
+                        record.major_price = record._get_current_major_fee_amount()
             elif record.student_id and not record.term_id:
                 record.term_id = record._get_next_term_for_student(record.student_id, record.major_id)
 
@@ -562,6 +700,8 @@ class EnrollmentEnrollment(models.Model):
                 record._prepare_subject_lines()
             elif not record.class_id or not record.shift or not record.term_id:
                 record.line_ids = [(5, 0, 0)]
+            if record.major_id:
+                record.major_price = record._get_current_major_fee_amount()
 
     def _get_makeup_subject(self):
         '''Compatibility helper returning the first selected make-up subject.'''
@@ -624,6 +764,9 @@ class EnrollmentEnrollment(models.Model):
         'student_id.enrollment_ids.term_id.end_date',
         'student_id.enrollment_ids.status',
         'student_id.enrollment_ids.is_makeup',
+        'student_id.enrollment_ids.enroll_duration',
+        'student_id.enrollment_ids.term_id.academic_year',
+        'student_id.enrollment_ids.term_id.semester',
         'major_id',
         'student_id.enrollment_ids.major_id',
     )
@@ -660,6 +803,23 @@ class EnrollmentEnrollment(models.Model):
             enrollment_domain.append(('id', '!=', current_id))
         regular_enrollments = self.search(enrollment_domain)
         taken_term_ids = set(regular_enrollments.mapped('term_id').ids)
+
+        # A One Year regular enrollment beginning in Semester 1 covers both
+        # semesters of the same academic year and year level for this Major.
+        # Keep rejected records out of the coverage set (the domain above
+        # already excludes them), and never apply this rule to make-up records.
+        covered_semester_keys = set()
+        if major:
+            covered_semester_keys = {
+                (enrollment.term_id.academic_year, enrollment.term_id.year_level)
+                for enrollment in regular_enrollments
+                if (
+                    enrollment.enroll_duration == 'full_year'
+                    and enrollment.term_id
+                    and enrollment.term_id.semester == '1'
+                )
+            }
+
         dated_enrollments = regular_enrollments.filtered(
             lambda enrollment: enrollment.term_id.start_date
         )
@@ -699,7 +859,15 @@ class EnrollmentEnrollment(models.Model):
             domain,
             order='start_date asc, year_level asc, semester asc, id asc',
         )
-        return terms.filtered(lambda term: term.id not in taken_term_ids)
+        return terms.filtered(
+            lambda term: (
+                term.id not in taken_term_ids
+                and not (
+                    term.semester == '2'
+                    and (term.academic_year, term.year_level) in covered_semester_keys
+                )
+            )
+        )
 
     @api.onchange('is_makeup', 'failed_subject_line_id', 'failed_subject_line_ids', 'student_id', 'major_id')
     def _onchange_makeup_domains(self):
@@ -787,6 +955,61 @@ class EnrollmentEnrollment(models.Model):
                 if duplicate:
                     raise ValidationError(
                         'This student already has a regular enrollment for this academic term.'
+                    )
+
+    @api.constrains('student_id', 'major_id', 'term_id', 'enroll_duration', 'is_makeup', 'status')
+    def _check_full_year_semester_coverage(self):
+        """Prevent charging a second-semester fee already covered by One Year.
+
+        A non-rejected One Year regular enrollment in Semester 1 covers
+        Semester 2 for the same student, Major, academic year and year level.
+        The check is symmetric so an existing Semester 2 enrollment also
+        prevents changing/creating the first-semester record to One Year.
+        """
+        for record in self:
+            if (
+                not record.student_id
+                or not record.major_id
+                or not record.term_id
+                or record.is_makeup
+                or record.status == 'rejected'
+            ):
+                continue
+
+            term = record.term_id
+            same_student_major = [
+                ('student_id', '=', record.student_id.id),
+                ('major_id', '=', record.major_id.id),
+                ('is_makeup', '=', False),
+                ('status', '!=', 'rejected'),
+                ('id', '!=', record.id),
+                ('term_id.academic_year', '=', term.academic_year),
+                ('term_id.year_level', '=', term.year_level),
+            ]
+
+            if record.enroll_duration == 'full_year' and term.semester == '1':
+                second_semester_enrollment = self.search(
+                    same_student_major + [('term_id.semester', '=', '2')],
+                    limit=1,
+                )
+                if second_semester_enrollment:
+                    raise ValidationError(
+                        'This student already has a Semester 2 enrollment for this Major and academic year. '
+                        'The enrollment cannot be changed to One Year because that would overlap with an existing enrollment.'
+                    )
+
+            if term.semester == '2':
+                covering_full_year = self.search(
+                    same_student_major + [
+                        ('term_id.semester', '=', '1'),
+                        ('enroll_duration', '=', 'full_year'),
+                    ],
+                    limit=1,
+                )
+                if covering_full_year:
+                    raise ValidationError(
+                        'This student already selected One Year for Semester 1 of this Major and academic year. '
+                        'That payment covers Semester 2, so a separate Semester 2 enrollment is not allowed.'
                     )
 
     @api.constrains('student_id', 'term_id', 'class_id', 'major_id', 'is_makeup', 'failed_subject_line_id', 'failed_subject_line_ids')
@@ -913,8 +1136,37 @@ class EnrollmentEnrollment(models.Model):
                     'have a new enrollment.'
                 )
 
+    def _refresh_latest_for_students(self, student_ids):
+        """Recalculate the latest regular/make-up row for each affected student."""
+        student_ids = sorted({int(item) for item in (student_ids or []) if item})
+        if not student_ids:
+            return
+        self.flush_model(['student_id', 'is_makeup', 'enrollment_date'])
+        self.env.cr.execute("""
+            WITH ranked AS (
+                SELECT id,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY student_id, is_makeup
+                           ORDER BY enrollment_date DESC NULLS LAST, id DESC
+                       ) AS row_number
+                  FROM enroll_enrollment
+                 WHERE student_id = ANY(%s)
+            )
+            UPDATE enroll_enrollment AS enrollment
+               SET is_latest_for_student = (ranked.row_number = 1)
+              FROM ranked
+             WHERE enrollment.id = ranked.id
+               AND enrollment.is_latest_for_student IS DISTINCT FROM (ranked.row_number = 1)
+        """, (student_ids,))
+        self.invalidate_model(['is_latest_for_student'])
+
     @api.model_create_multi
     def create(self, vals_list):
+        protected_payment_fields = {
+            'payment_confirmed', 'payment_confirmed_at', 'payment_confirmed_by',
+        }
+        if not self.env.su and any(protected_payment_fields.intersection(vals) for vals in vals_list):
+            raise AccessError('Payment confirmation can only be changed through the authorized confirmation actions.')
         for vals in vals_list:
             # Keep the legacy single-failure field synchronized for integrations
             # while the form uses the multi-select field.
@@ -938,15 +1190,34 @@ class EnrollmentEnrollment(models.Model):
                 if not selected_ids and legacy_id:
                     selected_ids = [legacy_id]
                 failed_line = self.env['school.student.score.line'].browse(selected_ids[:1]).exists()
-                if failed_line and failed_line.major_id:
-                    vals['major_id'] = failed_line.major_id.id
+                if failed_line:
+                    source_subject = (
+                        failed_line.subject_id.enroll_subject_id
+                        if failed_line.subject_id else False
+                    )
+                    source_major = failed_line.major_id or (
+                        source_subject.major_id if source_subject else False
+                    )
+                    if source_major:
+                        vals['major_id'] = source_major.id
 
             if not vals.get('is_makeup') and not vals.get('major_id'):
                 raise ValidationError('Select a major for this enrollment. Create one enrollment record for each major.')
 
-            if vals.get('major_id') and 'major_price' not in vals:
+            if vals.get('major_id'):
                 major = self.env['enroll.major'].browse(vals['major_id']).exists()
-                vals['major_price'] = major.price if major else 0.0
+                if vals.get('is_makeup'):
+                    selected_ids = self._many2many_command_ids(vals.get('failed_subject_line_ids'))
+                    if not selected_ids and vals.get('failed_subject_line_id'):
+                        selected_ids = [vals['failed_subject_line_id']]
+                    failed_lines = self.env['school.student.score.line'].browse(selected_ids).exists()
+                    vals['major_price'] = self._calculate_makeup_major_price(major, failed_lines)
+                elif 'major_price' not in vals or vals.get('enroll_duration') in ('one_semester', 'full_year'):
+                    base_price = major.price if major else 0.0
+                    if vals.get('enroll_duration') == 'full_year':
+                        base_price *= 2
+                    currency = major.currency_id if major else False
+                    vals['major_price'] = currency.round(base_price) if currency else base_price
                 if major and major.currency_id:
                     vals['currency_id'] = major.currency_id.id
             if vals.get('major_id'):
@@ -1023,10 +1294,19 @@ class EnrollmentEnrollment(models.Model):
                 and not enrollment.line_ids
             ):
                 enrollment._prepare_subject_lines()
+        records._refresh_latest_for_students(records.mapped('student_id').ids)
         return records
 
     def write(self, vals):
         vals = dict(vals)
+        protected_payment_fields = {
+            'payment_confirmed', 'payment_confirmed_at', 'payment_confirmed_by',
+        }
+        if not self.env.su and protected_payment_fields.intersection(vals):
+            raise AccessError('Payment confirmation can only be changed through the authorized confirmation actions.')
+        latest_fields = {'student_id', 'is_makeup', 'enrollment_date'}
+        refresh_latest = bool(latest_fields.intersection(vals))
+        affected_student_ids = set(self.mapped('student_id').ids) if refresh_latest else set()
         if 'failed_subject_line_ids' in vals:
             selected_ids = self._many2many_command_ids(vals['failed_subject_line_ids'])
             vals['failed_subject_line_id'] = selected_ids[0] if selected_ids else False
@@ -1058,6 +1338,19 @@ class EnrollmentEnrollment(models.Model):
             vals['teacher_id'] = class_record.teacher_id.id if class_record and class_record.teacher_id else False
 
         result = super().write(vals)
+
+        price_refresh_fields = {
+            'major_id', 'is_makeup', 'failed_subject_line_id', 'failed_subject_line_ids',
+            'enroll_duration',
+        }
+        if price_refresh_fields.intersection(vals):
+            for enrollment in self:
+                if enrollment.status not in ('draft', 'submitted'):
+                    continue
+                updated_fee = enrollment._get_current_major_fee_amount()
+                if enrollment.major_price != updated_fee:
+                    # Bypass this override to avoid recursively re-running write().
+                    super(EnrollmentEnrollment, enrollment).write({'major_price': updated_fee})
 
         refresh_fields = {
             'class_id', 'teacher_id', 'shift', 'term_id', 'major_id',
@@ -1099,6 +1392,16 @@ class EnrollmentEnrollment(models.Model):
                 if enrollment.status in ('approved', 'enrolled'):
                     enrollment._sync_subjects_to_school()
 
+        if refresh_latest:
+            affected_student_ids.update(self.mapped('student_id').ids)
+            self._refresh_latest_for_students(affected_student_ids)
+
+        return result
+
+    def unlink(self):
+        affected_student_ids = set(self.mapped('student_id').ids)
+        result = super().unlink()
+        self._refresh_latest_for_students(affected_student_ids)
         return result
 
     def action_submit(self):
@@ -1108,6 +1411,10 @@ class EnrollmentEnrollment(models.Model):
                 raise UserError(
                     'Only draft enrollments can be submitted.'
                 )
+
+            # Reprice older unsubmitted make-up drafts under the current rule.
+            if record.is_makeup:
+                record.major_price = record._get_current_major_fee_amount()
 
             # Older form versions or incomplete inline rows may leave a line
             # without a subject. Remove those rows and rebuild from the class
@@ -1189,9 +1496,14 @@ class EnrollmentEnrollment(models.Model):
                     'Only submitted enrollments can be approved.'
                 )
 
+            # Reprice older submitted make-up records before approval.
+            if record.is_makeup:
+                record.major_price = record._get_current_major_fee_amount()
+
             record.student_id._create_school_student()
 
             record.status = 'approved'
+            record.student_id._sync_status_from_enrollments()
 
     def action_enroll(self):
         for record in self:
@@ -1239,6 +1551,7 @@ class EnrollmentEnrollment(models.Model):
                 )
 
             record.status = 'rejected'
+            record.student_id._sync_status_from_enrollments()
 
     def action_reset_to_draft(self):
         for record in self:
@@ -1540,6 +1853,28 @@ class EnrollmentEnrollment(models.Model):
         ]
         if shift:
             domain.append(('shift', '=', shift))
+        if classroom:
+            # Match the same target-class rules used below, but let PostgreSQL
+            # exclude unrelated enrollments before loading records.
+            class_domain = Domain.OR([
+                [
+                    ('class_id', '=', classroom.id),
+                    ('is_makeup', '=', True),
+                ],
+                [
+                    ('class_id', '=', classroom.id),
+                    ('status', '=', 'completed'),
+                ],
+                [
+                    ('is_makeup', '=', False),
+                    '|',
+                    ('student_id.current_class_id', '=', classroom.id),
+                    '&',
+                    ('student_id.current_class_id', '=', False),
+                    ('class_id', '=', classroom.id),
+                ],
+            ])
+            domain = Domain.AND([domain, class_domain])
 
         Enrollment = self.sudo().with_context(active_test=False)
         enrollments = Enrollment.search(
@@ -1588,7 +1923,7 @@ class EnrollmentEnrollment(models.Model):
                 return
             if selected_majors and not self.major_id:
                 self.major_id = selected_majors[0]
-                self.major_price = selected_majors[0].price
+                self.major_price = self._get_current_major_fee_amount()
             if next(iter(selected_years)) != self.class_id.year_level:
                 self.line_ids = [(5, 0, 0)]
                 return

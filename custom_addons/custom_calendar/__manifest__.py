@@ -1,6 +1,6 @@
 {
     "name": "Custom Calendar",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.2",
     "summary": "Calendar events and Cambodian public holidays",
     "description": """
         A standalone calendar with day, week, and month views,
@@ -8,7 +8,7 @@
     """,
     "category": "Productivity",
     "license": "LGPL-3",
-    "depends": ["base", "web"],
+    "depends": ["base", "web", "school_system"],
     "data": [
         "security/ir.model.access.csv",
         "data/holiday_sync_cron.xml",

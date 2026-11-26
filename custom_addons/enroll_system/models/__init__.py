@@ -11,3 +11,5 @@ from . import schedule_generator
 from . import enrollment
 from . import enrollment_line
 from . import study_hold
+from . import supply_integration
+from . import student_certificate

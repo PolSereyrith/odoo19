@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_student_year_certificate">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="wizard">
+                <t t-set="certificate" t-value="certificate_data[wizard.id]"/>
+                <t t-set="student" t-value="certificate['student']"/>
+                <t t-call="web.external_layout">
+                    <div class="page" style="padding: 14mm 12mm;">
+                        <div style="border: 5px double #6f5aa6; padding: 15mm 12mm; min-height: 235mm; text-align: center; position: relative;">
+                            <div style="font-size: 13px; letter-spacing: 4px; color: #6f5aa6; font-weight: 700; text-transform: uppercase;">
+                                Academic Achievement
+                            </div>
+                            <h1 style="font-family: Georgia, serif; color: #263858; font-size: 34px; margin: 16px 0 8px;">
+                                Certificate of Completion
+                            </h1>
+                            <div style="width: 110px; border-top: 2px solid #c79b43; margin: 14px auto 22px;"/>
+                            <p style="font-size: 15px; color: #68758a; margin-bottom: 8px;">This certificate is proudly presented to</p>
+                            <h2 style="font-family: Georgia, serif; font-size: 29px; color: #6f5aa6; margin: 8px 0 14px;">
+                                <span t-out="student.name"/>
+                            </h2>
+                            <p style="font-size: 15px; color: #45546b; margin: 4px 0;">
+                                Student ID: <strong t-field="student.student_id"/>
+                            </p>
+                            <p style="font-size: 15px; color: #45546b; margin: 22px auto 8px; max-width: 620px; line-height: 1.7;">
+                                for successfully completing
+                                <strong t-out="certificate['year_level']"/>
+                                in the <strong t-out="certificate['academic_year']"/> academic year
+                                under the <strong t-out="certificate['major'].name"/> program,
+                                having passed all required subjects for this year.
+                            </p>
+
+                            <div style="background: #f5f3fa; border: 1px solid #e5e0f0; border-radius: 8px; padding: 14px 18px; width: 82%; margin: 24px auto 18px; color: #45546b; font-size: 14px;">
+                                The student has successfully passed all
+                                <strong t-out="certificate['subject_count']"/>
+                                required subjects in this academic year.
+                            </div>
+
+                            <div style="display: flex; justify-content: center; gap: 38px; margin: 18px auto 28px; color: #45546b;">
+                                <div>
+                                    <div style="font-size: 11px; color: #7a8699;">YEAR AVERAGE</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: #263858;">
+                                        <span t-out="'%.2f / 100' % certificate['average_score']"/>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 11px; color: #7a8699;">YEAR GPA</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: #263858;">
+                                        <span t-out="'%.2f / 4.00' % certificate['gpa']"/>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 11px; color: #7a8699;">SUBJECTS PASSED</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: #263858;">
+                                        <span t-out="certificate['subject_count']"/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; margin-top: 34px; text-align: center; color: #45546b;">
+                                <div style="width: 42%;">
+                                    <div style="border-top: 1px solid #9aa4b2; padding-top: 7px; font-size: 12px;">Academic Completion Date</div>
+                                    <div style="font-weight: 600; margin-top: 4px;" t-out="certificate['completion_date'].strftime('%B %d, %Y')"/>
+                                </div>
+                                <div style="width: 42%;">
+                                    <div style="border-top: 1px solid #9aa4b2; padding-top: 7px; font-size: 12px;">Date Issued</div>
+                                    <div style="font-weight: 600; margin-top: 4px;" t-out="certificate['issued_date'].strftime('%B %d, %Y')"/>
+                                </div>
+                            </div>
+                            <div style="margin-top: 28px; color: #8a94a5; font-size: 10px; letter-spacing: 1px;">
+                                ONE CERTIFICATE FOR EACH COMPLETED ACADEMIC YEAR
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_student_year_certificate" model="ir.actions.report">
+        <field name="name">Annual Certificate</field>
+        <field name="model">school.student.certificate.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">enroll_system.report_student_year_certificate</field>
+        <field name="report_file">enroll_system.report_student_year_certificate</field>
+        <field name="print_report_name">
+            'Certificate - %s - %s - %s' % (object.school_student_id.name, object.enrollment_id.term_id.year_level, object.enrollment_id.term_id.academic_year)
+        </field>
+    </record>
+</odoo>

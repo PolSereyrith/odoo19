@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.gonka.livechat</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Gonka AI Live Chat" name="gonka_livechat" groups="base.group_system">
+                    <block title="Gonka API">
+                        <setting string="API Key" help="Stored in Odoo system settings and used only by the server.">
+                            <field name="gonka_api_key" password="True" placeholder="gnk-prx-..."/>
+                        </setting>
+                        <setting string="Model">
+                            <field name="gonka_model"/>
+                        </setting>
+                        <setting string="Project Knowledge" help="Project and public website facts included in each Gonka request. Do not add secrets or personal records.">
+                            <field name="gonka_project_context" placeholder="Describe your organization, services, and visitor FAQs..."/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

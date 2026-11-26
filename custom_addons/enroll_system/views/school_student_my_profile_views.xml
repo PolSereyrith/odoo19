@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_school_student_my_profile_enrollment" model="ir.ui.view">
+        <field name="name">school.student.my.profile.enrollment</field>
+        <field name="model">school.student</field>
+        <field name="inherit_id" ref="school_system.view_school_student_my_profile_form"/>
+        <field name="arch" type="xml">
+            <!-- Keep action controls inside the scrolling sheet content. Using Odoo's
+                 special form <header> makes this row part of the sticky form toolbar. -->
+            <xpath expr="//sheet/div[@class='o_student_profile_page']" position="before">
+                <div class="o_student_profile_action_header">
+                    <field name="certificate_available" invisible="1"/>
+                    <button name="action_print_transcript" type="object"
+                            string="Print Transcript (PDF)" class="btn-primary"
+                            icon="fa-file-pdf-o"/>
+                    <button name="action_open_certificate_wizard" type="object"
+                            string="Print Certificate (PDF)" class="btn-secondary"
+                            icon="fa-certificate"
+                            invisible="not certificate_available"/>
+                    <!-- Active students show the current stage by itself. Once the student
+                         leaves the Studying stage, show the outcome as the second segment. -->
+                    <div class="o_student_profile_status_ribbon o_student_profile_status_ribbon_active"
+                         role="img" aria-label="Student status" invisible="status != 'active'">
+                        <div class="o_student_profile_status_arrow o_student_profile_status_studying">
+                            Studying
+                        </div>
+                    </div>
+                    <div class="o_student_profile_status_ribbon o_student_profile_status_ribbon_result"
+                         role="img" aria-label="Student status" invisible="status == 'active'">
+                        <div class="o_student_profile_status_arrow o_student_profile_status_studying">
+                            Studying
+                        </div>
+                        <span class="o_student_profile_status_ribbon_tail"
+                              invisible="status != 'graduated'">Graduated</span>
+                        <span class="o_student_profile_status_ribbon_tail"
+                              invisible="status != 'withdrawn'">Dropped Out</span>
+                        <span class="o_student_profile_status_ribbon_tail"
+                              invisible="status != 'on_hold'">Study Hold</span>
+                    </div>
+                </div>
+            </xpath>
+            <xpath expr="//div[@class='o_student_profile_hero']" position="before">
+                <div class="o_student_profile_payment_status">
+                    <span>Next Term Payment</span>
+                    <field name="profile_payment_status" widget="badge" readonly="1"
+                           decoration-success="profile_payment_status == 'paid'"
+                           decoration-warning="profile_payment_status == 'due'"/>
+                </div>
+            </xpath>
+            <xpath expr="//group[@name='my_profile_academic_summary']" position="inside">
+                <field name="major_names" readonly="1"/>
+                <field name="academic_stage_display" readonly="1"/>
+                <field name="shift" readonly="1"/>
+                <field name="enrollment_date" readonly="1"/>
+            </xpath>
+            <xpath expr="//page[@name='my_profile_attendance']//list" position="inside">
+                <field name="subject_id" optional="show"/>
+            </xpath>
+            <!-- Append Teacher at the end of the embedded subject list. This is
+                 intentionally anchored to the list itself so the extension is
+                 resilient if the Weekly Schedule field is renamed/reordered. -->
+            <xpath expr="//page[@name='my_profile_subjects']//field[@name='subject_ids']/list" position="inside">
+                <field name="teacher_id" string="Teacher" optional="show" options="{'no_open': True}"/>
+            </xpath>
+            <xpath expr="//page[@name='my_profile_notes']" position="before">
+                <page name="my_profile_enrollment_history" string="Enrollment History">
+                    <div class="o_student_profile_tab_intro">
+                        <div class="o_student_profile_tab_title">Enrollment History</div>
+                        <div class="o_student_profile_tab_description">Your regular and make-up enrollments, duration and payment details.</div>
+                    </div>
+                    <field name="enrollment_history_ids" nolabel="1" readonly="1">
+                        <list create="0" edit="0" delete="0" default_order="enrollment_date desc, id desc">
+                            <field name="name" string="Reference"/>
+                            <field name="major_id"/>
+                            <field name="term_id" string="Academic Term"/>
+                            <field name="enroll_duration"/>
+                            <field name="class_id"/>
+                            <field name="shift"/>
+                            <field name="enrollment_type" string="Enrollment Type" widget="badge"
+                                   decoration-warning="enrollment_type == 'makeup'"
+                                   decoration-success="enrollment_type == 'regular'"/>
+                            <field name="total_amount" widget="monetary"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="payment_method"/>
+                            <field name="status" widget="badge"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

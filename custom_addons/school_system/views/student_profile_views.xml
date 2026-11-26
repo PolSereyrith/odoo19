@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_school_student_my_profile_form" model="ir.ui.view">
+        <field name="name">school.student.my.profile.form</field>
+        <field name="model">school.student</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form string="My Profile" create="0" edit="0" delete="0" class="o_student_profile_form">
+                <sheet>
+                    <div class="o_student_profile_page">
+                        <!-- Identity header: photo, identity and the student's current academic placement. -->
+                        <div class="o_student_profile_hero">
+                            <div class="o_student_profile_identity">
+                                <div class="o_student_profile_avatar_frame">
+                                    <field name="image_128" invisible="1"/>
+                                    <field name="image_1920" widget="image" nolabel="1"
+                                           class="o_student_profile_avatar"
+                                           options="{'size': [168, 184], 'preview_image': 'image_128'}"/>
+                                </div>
+                                <div class="o_student_profile_identity_content">
+                                    <div class="o_student_profile_eyebrow">STUDENT PORTAL</div>
+                                    <h1 class="o_student_profile_name"><field name="name" nolabel="1" readonly="1"/></h1>
+                                    <div class="o_student_profile_identity_meta">
+                                        <span class="o_student_profile_id_label">STUDENT ID</span>
+                                        <field name="student_id" nolabel="1" readonly="1" class="o_student_profile_student_id"/>
+                                        <field name="gender" widget="badge" nolabel="1" readonly="1"/>
+                                        <field name="status" widget="badge" nolabel="1" readonly="1"
+                                               decoration-success="status == 'active'"
+                                               decoration-warning="status == 'on_hold'"
+                                               decoration-info="status == 'graduated'"
+                                               decoration-danger="status == 'withdrawn'"/>
+                                    </div>
+                                    <div class="o_student_profile_contact_row">
+                                        <span class="o_student_profile_contact_item">
+                                            <i class="fa fa-envelope-o" aria-hidden="true"/>
+                                            <field name="email" nolabel="1" readonly="1"/>
+                                        </span>
+                                        <span class="o_student_profile_contact_item">
+                                            <i class="fa fa-phone" aria-hidden="true"/>
+                                            <field name="phone" nolabel="1" readonly="1"/>
+                                        </span>
+                                    </div>
+                                    <div class="o_student_profile_identity_hint">
+                                        Your academic information, schedule and school records in one place.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="o_student_profile_academic_card">
+                                <div class="o_student_profile_card_heading">
+                                    <span class="o_student_profile_card_icon"><i class="fa fa-graduation-cap" aria-hidden="true"/></span>
+                                    <div>
+                                        <div class="o_student_profile_card_title">Academic Information</div>
+                                        <div class="o_student_profile_card_subtitle">Current placement</div>
+                                    </div>
+                                </div>
+                                <group name="my_profile_academic_summary" col="2" class="o_student_profile_academic_grid">
+                                    <field name="class_id" readonly="1" options="{'no_open': True}"/>
+                                </group>
+                            </div>
+                        </div>
+
+                        <!-- At-a-glance academic metrics. -->
+                        <div class="o_student_profile_metrics">
+                            <div class="o_student_profile_metric o_student_profile_metric_subjects">
+                                <div class="o_student_profile_metric_icon"><i class="fa fa-book" aria-hidden="true"/></div>
+                                <div class="o_student_profile_metric_text">
+                                    <span class="o_student_profile_metric_label">Active Subjects</span>
+                                    <strong><field name="profile_subject_count" nolabel="1" readonly="1"/></strong>
+                                </div>
+                            </div>
+                            <div class="o_student_profile_metric o_student_profile_metric_attendance">
+                                <div class="o_student_profile_metric_icon"><i class="fa fa-calendar-check-o" aria-hidden="true"/></div>
+                                <div class="o_student_profile_metric_text">
+                                    <span class="o_student_profile_metric_label">Attendance Rate</span>
+                                    <strong><field name="profile_attendance_rate" nolabel="1" readonly="1" widget="percentage"/></strong>
+                                </div>
+                            </div>
+                            <div class="o_student_profile_metric o_student_profile_metric_score">
+                                <div class="o_student_profile_metric_icon"><i class="fa fa-line-chart" aria-hidden="true"/></div>
+                                <div class="o_student_profile_metric_text">
+                                    <span class="o_student_profile_metric_label">Average Score</span>
+                                    <strong><field name="profile_average_score" nolabel="1" readonly="1"/> <span class="o_student_profile_metric_suffix">/ 100</span></strong>
+                                </div>
+                            </div>
+                            <div class="o_student_profile_metric o_student_profile_metric_gpa">
+                                <div class="o_student_profile_metric_icon"><i class="fa fa-graduation-cap" aria-hidden="true"/></div>
+                                <div class="o_student_profile_metric_text">
+                                    <span class="o_student_profile_metric_label">GPA</span>
+                                    <strong><field name="profile_gpa" nolabel="1" readonly="1"/> <span class="o_student_profile_metric_suffix">/ 4.00</span></strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <notebook class="o_student_profile_notebook">
+                            <page name="my_profile_personal" string="Personal Information">
+                                <div class="o_student_profile_tab_intro">
+                                    <div class="o_student_profile_tab_title">Personal Information</div>
+                                    <div class="o_student_profile_tab_description">Your contact and personal details registered with the school.</div>
+                                </div>
+                                <div class="o_student_profile_detail_cards">
+                                    <group string="Basic Information" col="2" class="o_student_profile_detail_group">
+                                        <field name="first_name" readonly="1"/>
+                                        <field name="last_name" readonly="1"/>
+                                        <field name="date_of_birth" readonly="1"/>
+                                        <field name="gender" readonly="1"/>
+                                    </group>
+                                    <group string="Contact Information" col="2" class="o_student_profile_detail_group">
+                                        <field name="email" readonly="1"/>
+                                        <field name="phone" readonly="1"/>
+                                        <field name="address" readonly="1" colspan="2"/>
+                                    </group>
+                                </div>
+                            </page>
+                            <page name="my_profile_subjects" string="Subjects &amp; Schedule">
+                                <div class="o_student_profile_tab_intro">
+                                    <div class="o_student_profile_tab_title">Weekly Study Subjects</div>
+                                    <div class="o_student_profile_tab_description">Your enrolled subjects, academic terms and weekly class schedule.</div>
+                                </div>
+                                <field name="subject_ids" nolabel="1" readonly="1">
+                                    <list create="0" edit="0" delete="0" default_order="term_name, subject_name">
+                                        <field name="subject_code"/>
+                                        <field name="subject_name"/>
+                                        <field name="term_name" string="Academic Term"/>
+                                        <field name="class_id" optional="show"/>
+                                        <field name="shift" optional="show"/>
+                                        <field name="is_makeup" string="Make-up" optional="show"/>
+                                        <field name="profile_schedule_badges" string="Weekly Schedule" widget="html"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page name="my_profile_attendance" string="My Attendance">
+                                <div class="o_student_profile_tab_intro">
+                                    <div class="o_student_profile_tab_title">Attendance Overview</div>
+                                    <div class="o_student_profile_tab_description">Review attendance by date, class, shift and subject.</div>
+                                </div>
+                                <field name="attendance_ids" nolabel="1" readonly="1">
+                                    <list create="0" edit="0" delete="0" default_order="date desc, id desc">
+                                        <field name="date"/>
+                                        <field name="class_id"/>
+                                        <field name="shift"/>
+                                        <field name="status" widget="badge"
+                                               decoration-success="status == 'present'"
+                                               decoration-danger="status == 'absent'"
+                                               decoration-warning="status in ['late', 'excused']"/>
+                                        <field name="notes" optional="show"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page name="my_profile_scores" string="Exams &amp; Performance">
+                                <div class="o_student_profile_tab_intro">
+                                    <div class="o_student_profile_tab_title">Academic Performance</div>
+                                    <div class="o_student_profile_tab_description">Your finalized subject results, grades and teacher remarks.</div>
+                                </div>
+                                <field name="score_line_ids" nolabel="1" readonly="1">
+                                    <list create="0" edit="0" delete="0">
+                                        <field name="term_name" string="Academic Term"/>
+                                        <field name="subject_code"/>
+                                        <field name="subject_name"/>
+                                        <field name="score"/>
+                                        <field name="grade" widget="badge"/>
+                                        <field name="is_graded" string="Finalized" optional="show"/>
+                                        <field name="remarks" optional="show"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page name="my_profile_notes" string="Notes">
+                                <div class="o_student_profile_tab_intro">
+                                    <div class="o_student_profile_tab_title">School Notes</div>
+                                    <div class="o_student_profile_tab_description">Notes recorded for your student profile.</div>
+                                </div>
+                                <field name="notes" nolabel="1" readonly="1" placeholder="No notes have been recorded."/>
+                            </page>
+                        </notebook>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_school_my_profile" model="ir.actions.server">
+        <field name="name">My Profile</field>
+        <field name="model_id" ref="model_school_student"/>
+        <field name="group_ids" eval="[(4, ref('school_system.group_school_student'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_my_profile()</field>
+    </record>
+</odoo>

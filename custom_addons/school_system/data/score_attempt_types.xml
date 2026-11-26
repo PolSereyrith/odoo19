@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="score_attempt_type_regular" model="school.score.attempt.type">
+            <field name="name">Regular Subjects</field>
+            <field name="code">regular</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="score_attempt_type_makeup" model="school.score.attempt.type">
+            <field name="name">Make-up Subjects</field>
+            <field name="code">makeup</field>
+            <field name="sequence">20</field>
+        </record>
+    </data>
+</odoo>

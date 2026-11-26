@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_school_student_certificate_wizard_form" model="ir.ui.view">
+        <field name="name">school.student.certificate.wizard.form</field>
+        <field name="model">school.student.certificate.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Print Annual Certificate" create="0" edit="1" delete="0">
+                <group>
+                    <field name="school_student_id" readonly="1"/>
+                    <field name="available_enrollment_ids" invisible="1"/>
+                    <field name="enrollment_id"
+                           string="Completed Academic Year"
+                           options="{'no_create': True, 'no_open': True}"
+                           required="1"/>
+                    <field name="certificate_period" readonly="1" invisible="not enrollment_id"/>
+                </group>
+                <div class="alert alert-info" role="alert">
+                    A separate certificate is issued for each completed Major and academic year.
+                    Only years with all required subjects finalized and passed are available.
+                </div>
+                <footer>
+                    <button name="action_print_certificate" type="object"
+                            string="Print Certificate (PDF)" class="btn-primary"
+                            icon="fa-certificate"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Add annual certificate printing to the administrator's Student form. -->
+    <record id="view_school_student_form_certificate_actions" model="ir.ui.view">
+        <field name="name">school.student.form.certificate.actions</field>
+        <field name="model">school.student</field>
+        <field name="inherit_id" ref="school_system.view_school_student_form"/>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_print_transcript']" position="attributes">
+                <attribute name="string">Print Transcript (PDF)</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_print_transcript']" position="after">
+                <field name="certificate_available" invisible="1"/>
+                <button name="action_open_certificate_wizard" type="object"
+                        string="Print Certificate (PDF)" class="btn-secondary"
+                        icon="fa-certificate"
+                        invisible="not certificate_available"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

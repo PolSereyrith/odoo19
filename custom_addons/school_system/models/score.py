@@ -1,5 +1,73 @@
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
+
+
+GRADE_POINT_BY_LETTER = {
+    'A': 4.0,
+    'B': 3.0,
+    'C': 2.0,
+    'D': 1.0,
+    'F': 0.0,
+}
+
+
+def _score_subject_attempt_key(line):
+    """Return a stable key shared by regular and makeup subject attempts."""
+    snapshot = line.subject_id
+    source = snapshot.enroll_subject_id if snapshot else False
+    source_id = source.id if hasattr(source, 'id') else source
+    major_id = (
+        line.major_id.id
+        if 'major_id' in line._fields and line.major_id
+        else 0
+    )
+    code = line.subject_code or ''
+    name = line.subject_name or ''
+    term = line.term_name or ''
+    if source_id:
+        return ('source', source_id)
+    return ('legacy', major_id, code, name, term, line.id if not (code or name) else 0)
+
+
+def select_effective_subject_attempts(lines):
+    """Keep regular scores until a finalized makeup score replaces them.
+
+    Only the latest finalized makeup attempt (by record id) replaces the
+    corresponding regular attempt. Draft/ungraded makeup rows never hide a
+    valid original score.
+    """
+    makeup_by_subject = {}
+    for line in lines.filtered(lambda item: item.is_makeup and item.is_graded):
+        key = _score_subject_attempt_key(line)
+        previous = makeup_by_subject.get(key)
+        if not previous or line.id > previous.id:
+            makeup_by_subject[key] = line
+
+    selected = lines.filtered(
+        lambda item: not item.is_makeup
+        and _score_subject_attempt_key(item) not in makeup_by_subject
+    )
+    selected |= lines.filtered(
+        lambda item: item.is_makeup
+        and item.is_graded
+        and makeup_by_subject.get(_score_subject_attempt_key(item)) == item
+    )
+    return selected
+
+class SchoolScoreAttemptType(models.Model):
+    _name = 'school.score.attempt.type'
+    _description = 'Score Subject Type'
+    _rec_name = 'name'
+    _order = 'sequence, id'
+
+    name = fields.Char(string='Name', required=True, translate=True)
+    code = fields.Selection(
+        [('regular', 'Regular Subjects'), ('makeup', 'Make-up Subjects')],
+        string='Code',
+        required=True,
+    )
+    sequence = fields.Integer(string='Sequence', default=10, required=True)
+
 
 class SchoolStudentScore(models.Model):
     _name = 'school.student.score'
@@ -38,48 +106,15 @@ class SchoolStudentScore(models.Model):
         'subject_score_ids.subject_id.subject_code',
         'subject_score_ids.subject_id.subject_name',
         'subject_score_ids.subject_id.term_name',
-        # enroll_subject_id is defined by the base snapshot model. Major is
-        # an optional related field added later by enroll_system, so it must
-        # not be a dependency of this base School System compute.
+        # enroll_subject_id is an integer in the base module and becomes a
+        # Many2one in enroll_system. Do not depend on optional bridge fields.
         'subject_score_ids.subject_id.enroll_subject_id',
     )
     def _compute_effective_subject_score_ids(self):
         for record in self:
-            lines = record.subject_score_ids
-            makeup_by_code = {}
-            def subject_key(line):
-                snapshot = line.subject_id
-                source = snapshot.enroll_subject_id if snapshot else False
-                # This integer reference exists in the base School System and
-                # becomes a Many2one in Enrollment System; handle both forms.
-                source_id = source.id if hasattr(source, 'id') else source
-                major_id = (
-                    line.major_id.id
-                    if 'major_id' in line._fields and line.major_id
-                    else 0
-                )
-                # Subject codes are not guaranteed to be unique in legacy data.
-                # A make-up attempt for one subject must not hide another subject
-                # that happens to reuse the same code.
-                fallback_code = line.subject_code or ''
-                fallback_name = line.subject_name or ''
-                fallback_term = line.term_name or ''
-                return (
-                    ('source', source_id)
-                    if source_id
-                    else ('legacy', major_id, fallback_code, fallback_name, fallback_term,
-                          line.id if not (fallback_code or fallback_name) else 0)
-                )
-
-            for line in lines.filtered(lambda item: item.subject_id.is_makeup):
-                key = subject_key(line)
-                previous = makeup_by_code.get(key)
-                if not previous or line.id > previous.id:
-                    makeup_by_code[key] = line
-            hidden_codes = set(makeup_by_code)
-            effective = lines.filtered(lambda item: not item.subject_id.is_makeup and subject_key(item) not in hidden_codes)
-            effective |= lines.filtered(lambda item: item.subject_id.is_makeup and makeup_by_code.get(subject_key(item)) == item)
-            record.effective_subject_score_ids = effective
+            record.effective_subject_score_ids = select_effective_subject_attempts(
+                record.subject_score_ids
+            )
 
     _unique_student = models.Constraint(
         'UNIQUE(student_id)',
@@ -159,8 +194,8 @@ class SchoolStudentScoreLine(models.Model):
 
     attempt_type = fields.Selection(
         [
-            ('regular', 'Regular'),
-            ('makeup', 'Makeup'),
+            ('regular', 'Regular Subjects'),
+            ('makeup', 'Make-up Subjects'),
         ],
         string='Attempt Type',
         compute='_compute_attempt_type',
@@ -172,6 +207,61 @@ class SchoolStudentScoreLine(models.Model):
     def _compute_attempt_type(self):
         for record in self:
             record.attempt_type = 'makeup' if record.is_makeup else 'regular'
+
+    attempt_type_filter_id = fields.Many2one(
+        'school.score.attempt.type',
+        string='Subject Type',
+        compute='_compute_attempt_type_filter_id',
+        store=True,
+        index=True,
+        search='_search_attempt_type_filter_id',
+        help='Stored classification used by the Scores search panel.',
+    )
+
+    @api.depends('attempt_type')
+    def _compute_attempt_type_filter_id(self):
+        # This helper maps the existing selection to sequence-ordered lookup
+        # records so the Search Panel can display Regular before Make-up.
+        attempt_types = self.env['school.score.attempt.type'].sudo().search([])
+        by_code = {record.code: record for record in attempt_types}
+        for record in self:
+            record.attempt_type_filter_id = by_code.get(record.attempt_type)
+
+    @api.model
+    def _search_attempt_type_filter_id(self, operator, value):
+        attempt_type_model = self.env['school.score.attempt.type'].sudo()
+
+        # Odoo 19 SearchPanel can pass an OrderedSet for ``in`` / ``not in``.
+        # PostgreSQL cannot adapt that container directly, so normalize all
+        # incoming identifiers to a plain Python list before browse().
+        def normalize_ids(raw_value):
+            if not raw_value:
+                return []
+            if hasattr(raw_value, 'ids'):
+                raw_ids = raw_value.ids
+            elif isinstance(raw_value, (list, tuple, set)) or (
+                not isinstance(raw_value, (str, bytes)) and hasattr(raw_value, '__iter__')
+            ):
+                raw_ids = list(raw_value)
+            else:
+                raw_ids = [raw_value]
+            return [int(record_id) for record_id in raw_ids if record_id]
+
+        if operator in ('=', '==', '=?'):
+            if operator == '=?' and not value:
+                return []
+            ids = normalize_ids(value)
+            selected = attempt_type_model.browse(ids).exists() if ids else attempt_type_model
+            return [('attempt_type', '=', selected.code)] if selected else [('id', '=', 0)]
+        if operator in ('!=', '<>'):
+            ids = normalize_ids(value)
+            selected = attempt_type_model.browse(ids).exists() if ids else attempt_type_model
+            return [('attempt_type', '!=', selected.code)] if selected else [('attempt_type', '!=', False)]
+        if operator in ('in', 'not in'):
+            ids = normalize_ids(value)
+            codes = attempt_type_model.browse(ids).exists().mapped('code') if ids else []
+            return [('attempt_type', operator, codes)]
+        return NotImplemented
 
     term_name = fields.Char(
         string='Academic Term',
@@ -210,6 +300,19 @@ class SchoolStudentScoreLine(models.Model):
         store=True,
     )
 
+    grade_points = fields.Float(
+        string='Grade Points',
+        compute='_compute_grade_points',
+        store=True,
+        digits=(4, 2),
+        help='GPA points derived from the configured letter-grade bands: A=4, B=3, C=2, D=1, F=0.',
+    )
+
+    @api.depends('grade')
+    def _compute_grade_points(self):
+        for record in self:
+            record.grade_points = GRADE_POINT_BY_LETTER.get(record.grade, 0.0)
+
     remarks = fields.Text(
         string='Remarks',
     )
@@ -238,6 +341,21 @@ class SchoolStudentScoreLine(models.Model):
                 record.grade = 'D'
             else:
                 record.grade = 'F'
+
+    def write(self, vals):
+        # Teachers may grade only the actual score fields. They cannot move a
+        # line to another student/subject or alter its identity through RPC.
+        if (
+            self.env.user.has_group('school_system.group_school_teacher')
+            and not (self.env.user.has_group('base.group_system') or self.env.user.has_group('school_system.group_school_admin'))
+        ):
+            allowed_fields = {'score', 'is_graded', 'remarks'}
+            forbidden_fields = set(vals) - allowed_fields
+            if forbidden_fields:
+                raise AccessError(
+                    'Teachers may update only Score, Finalized, and Remarks on their assigned subjects.'
+                )
+        return super().write(vals)
 
     @api.constrains('score')
     def _check_score(self):

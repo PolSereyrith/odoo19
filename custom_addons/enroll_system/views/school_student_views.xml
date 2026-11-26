@@ -27,7 +27,6 @@
                             <field name="term_id"/>
                             <field name="class_id"/>
                             <field name="shift"/>
-                            <field name="teacher_id" optional="hide"/>
                             <field name="total_amount" widget="monetary"/>
                             <field name="currency_id" column_invisible="True"/>
                             <field name="is_makeup"/>
@@ -35,7 +34,7 @@
                             <button name="action_view_receipt_pdf" type="object" string="View PDF" icon="fa-eye"/>
                             <button name="action_print_receipt_pdf" type="object" string="Print PDF" icon="fa-print"/>
                         </list>
-                        <form string="Major Enrollment Details">
+                        <form string="Major Enrollment Details" class="o_major_enrollment_details">
                             <sheet>
                                 <group>
                                     <group>
@@ -44,27 +43,23 @@
                                         <field name="term_id"/>
                                         <field name="class_id"/>
                                         <field name="shift"/>
-                                        <field name="total_amount" widget="monetary"/>
                                         <field name="currency_id" invisible="1"/>
                                     </group>
                                     <group>
                                         <field name="is_makeup"/>
                                         <field name="failed_subject_line_id" invisible="not is_makeup"/>
-                                        <field name="teacher_id"/>
                                         <field name="status"/>
-                                        <field name="major_price"/>
-                                        <field name="major_text_books_available" invisible="1"/>
-                                        <field name="major_dormitory_available" invisible="1"/>
-                                        <field name="books_required" invisible="not major_text_books_available and not books_required"/>
-                                        <field name="books_cost" invisible="not books_required"/>
-                                        <field name="dormitory_required" invisible="not major_dormitory_available and not dormitory_required"/>
-                                        <field name="dormitory_cost" invisible="not dormitory_required"/>
+                                        <field name="total_amount" string="Receipt Total" widget="monetary" readonly="1"/>
                                     </group>
                                 </group>
                                 <field name="line_ids">
                                     <list create="0" edit="0" delete="0">
-                                        <field name="subject_id"/>
-                                        <field name="schedule_display"/>
+                                        <field name="subject_id" string="Subject"/>
+                                        <field name="teacher_id" string="Teacher"/>
+                                        <field name="schedule_only_display"
+                                               string="Schedule"
+                                               widget="html"
+                                               class="o_major_schedule_badges"/>
                                     </list>
                                 </field>
                                 <field name="notes"/>

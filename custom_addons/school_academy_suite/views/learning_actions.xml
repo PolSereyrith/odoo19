@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Use regular window actions rather than ir.actions.server wrappers.
+        Student/teacher data scope is enforced by the model record rules in
+        school_system and enroll_system, not by Python code executed at menu click.
+    -->
+    <record id="action_school_my_schedule_window" model="ir.actions.act_window">
+        <field name="name">My Schedule</field>
+        <field name="res_model">school.schedule.calendar.event</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="view_id" ref="view_school_schedule_calendar"/>
+        <field name="search_view_id" ref="view_school_schedule_calendar_search"/>
+        <field name="domain">[('active', '=', True)]</field>
+        <field name="context">{'create': False, 'edit': False, 'delete': False}</field>
+    </record>
+
+    <record id="action_school_my_calendar_window" model="ir.actions.act_window">
+        <field name="name">School Calendar</field>
+        <field name="res_model">custom.calendar.event</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="view_id" ref="custom_calendar.view_custom_calendar_event_calendar"/>
+        <field name="domain">[('active', '=', True), '|', '|', '|', ('category', '=', 'school'), ('is_public_holiday', '=', True), ('school_event_type', '=', 'holiday'), ('category', '=', 'holiday')]</field>
+        <field name="context">{'default_category': 'school'}</field>
+    </record>
+</odoo>

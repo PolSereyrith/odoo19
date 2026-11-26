@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <odoo>
 
     <record id="view_school_student_score_list" model="ir.ui.view">
@@ -32,22 +32,18 @@
                             <field name="effective_subject_score_ids">
                                 <list create="0" delete="0">
 
-                                    <field name="subject_code"
-                                           readonly="1"/>
+                                    <field name="subject_code" readonly="1"/>
 
-                                    <field name="subject_name"
-                                           readonly="1"/>
+                                    <field name="subject_name" readonly="1"/>
 
-                                    <field name="term_name"
-                                           readonly="1"/>
+                                    <field name="term_name" readonly="1"/>
 
 
                                     <field name="score"/>
 
                                     <field name="is_graded"/>
 
-                                    <field name="grade"
-                                           readonly="1"/>
+                                    <field name="grade" readonly="1"/>
 
                                     <field name="remarks"/>
 
@@ -129,16 +125,17 @@
                 <field name="subject_name"/>
                 <field name="term_name"/>
                 <separator/>
-                <filter name="regular_scores" string="Regular" domain="[('attempt_type', '=', 'regular')]"/>
-                <filter name="makeup_scores" string="Makeup" domain="[('attempt_type', '=', 'makeup')]"/>
-                <separator/>
                 <filter name="finalized_scores" string="Finalized" domain="[('is_graded', '=', True)]"/>
                 <filter name="pending_scores" string="Pending" domain="[('is_graded', '=', False)]"/>
+                <separator/>
                 <group>
                     <filter name="group_by_student" string="Student" context="{'group_by': 'student_id'}"/>
                     <filter name="group_by_term" string="Academic Term" context="{'group_by': 'term_name'}"/>
                     <filter name="group_by_attempt_type" string="Attempt Type" context="{'group_by': 'attempt_type'}"/>
                 </group>
+                <searchpanel>
+                    <field name="attempt_type_filter_id" string="Subject Type" select="one"/>
+                </searchpanel>
             </search>
         </field>
     </record>
@@ -154,19 +151,52 @@
                 <field name="subject_name" readonly="1"/>
                 <field name="term_name" readonly="1"/>
                 <field name="score"/>
-                <field name="grade" widget="badge" readonly="1"
-                       decoration-success="grade in ['A', 'B']"
-                       decoration-info="grade == 'C'"
-                       decoration-warning="grade == 'D'"
-                       decoration-danger="grade == 'F'"/>
-                <field name="attempt_type" widget="badge" readonly="1"
-                       decoration-success="attempt_type == 'regular'"
-                       decoration-warning="attempt_type == 'makeup'"/>
+                <field name="grade" widget="badge" readonly="1" decoration-success="grade in ['A', 'B']" decoration-info="grade == 'C'" decoration-warning="grade == 'D'" decoration-danger="grade == 'F'"/>
+                <field name="attempt_type" widget="badge" readonly="1" decoration-success="attempt_type == 'regular'" decoration-warning="attempt_type == 'makeup'"/>
                 <field name="is_graded" string="Finalized"/>
                 <field name="remarks" optional="hide"/>
             </list>
         </field>
     </record>
+
+    <!-- Student accounts have read-only score views; the ACL/record rules also
+         enforce this restriction at the model layer. -->
+    <record id="view_school_student_score_line_student_readonly" model="ir.ui.view">
+        <field name="name">school.student.score.line.student.readonly</field>
+        <field name="model">school.student.score.line</field>
+        <field name="inherit_id" ref="view_school_student_score_line_combined_list"/>
+        <field name="group_ids" eval="[(5, 0, 0)]"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="edit">0</attribute>
+                <attribute name="create">0</attribute>
+                <attribute name="delete">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='score']" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='is_graded']" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='remarks']" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </xpath>
+        </field>
+    <field name="active" eval="False"/></record>
+
+    <record id="view_school_student_score_line_form_student_readonly" model="ir.ui.view">
+        <field name="name">school.student.score.line.form.student.readonly</field>
+        <field name="model">school.student.score.line</field>
+        <field name="inherit_id" ref="view_school_makeup_subject_score_form"/>
+        <field name="group_ids" eval="[(5, 0, 0)]"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="edit">0</attribute>
+                <attribute name="create">0</attribute>
+                <attribute name="delete">0</attribute>
+            </xpath>
+        </field>
+    <field name="active" eval="False"/></record>
 
     <record id="action_school_all_scores" model="ir.actions.act_window">
         <field name="name">Scores</field>
@@ -174,7 +204,7 @@
         <field name="view_mode">list,form</field>
         <field name="view_id" ref="view_school_student_score_line_combined_list"/>
         <field name="search_view_id" ref="view_school_student_score_line_combined_search"/>
-        <field name="context">{'search_default_group_by_student': 1}</field>
+        <field name="context" eval="{'search_default_group_by_student': 1, 'searchpanel_default_attempt_type_filter_id': ref('score_attempt_type_regular')}"/>
     </record>
 
 </odoo>

@@ -1,16 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_enrollment_root" name="Enrollment" sequence="10"/>
-    <menuitem id="menu_enrollment_enrollments" name="Enrollment Register" parent="menu_enrollment_root" action="action_enroll_enrollment" sequence="10"/>
-    <menuitem id="menu_enrollment_students" name="Applicants &amp; Students" parent="menu_enrollment_root" action="action_enroll_student" sequence="15"/>
-    <menuitem id="menu_enrollment_subjects" name="Majors" parent="menu_enrollment_root" action="action_enroll_major" sequence="20"/>
-    <!-- Retire the old standalone Subject Catalog menu. Subjects are managed inside each Major.
-         Keep the external ID and a valid name so upgrades can deactivate the existing menu safely. -->
+    <menuitem id="menu_enrollment_root" name="Enrollment" groups="base.group_system,school_system.group_school_admin" sequence="10"/>
+
+    <!-- Requested menu order: Applicants, Enrollment, Programmes, Supplies, Study Holds. -->
+    <menuitem id="menu_enrollment_students" name="Applicants" groups="base.group_system,school_system.group_school_admin" parent="menu_enrollment_root" action="action_enroll_student" sequence="10"/>
+    <menuitem id="menu_enrollment_enrollments" name="Enrollment" groups="base.group_system,school_system.group_school_admin" parent="menu_enrollment_root" action="action_enroll_enrollment" sequence="20"/>
+    <menuitem id="menu_enrollment_subjects" name="Programmes" groups="base.group_system,school_system.group_school_admin" parent="menu_enrollment_root" action="action_enroll_major" sequence="30"/>
+    <menuitem id="menu_enrollment_supplies" name="Supplies" groups="base.group_system,school_system.group_school_admin" parent="menu_enrollment_root" action="action_enroll_supplies" sequence="40"/>
+    <menuitem id="menu_enrollment_study_holds" name="Study Holds" groups="base.group_system,school_system.group_school_admin" parent="menu_enrollment_root" action="action_enroll_study_hold" sequence="50"/>
+
+    <!-- Retire the old standalone Subject Catalog menu; subjects are managed inside Programmes. -->
     <record id="menu_enrollment_subject_catalog" model="ir.ui.menu">
         <field name="name">Subject Catalog</field>
         <field name="parent_id" ref="menu_enrollment_subjects"/>
         <field name="active" eval="False"/>
     </record>
-    <menuitem id="menu_enrollment_terms" name="Academic Terms" parent="menu_enrollment_root" action="action_enrollment_term" sequence="30"/>
-    <menuitem id="menu_enrollment_study_holds" name="Study Holds" parent="menu_enrollment_root" action="action_enroll_study_hold" sequence="40"/>
+
+    <!-- Academic Terms remains available to the system but is hidden from this menu. -->
+    <record id="menu_enrollment_terms" model="ir.ui.menu">
+        <field name="name">Academic Terms</field>
+        <field name="active" eval="False"/>
+    </record>
 </odoo>

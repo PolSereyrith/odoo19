@@ -6,6 +6,14 @@
         <field name="model">school.teacher</field>
         <field name="arch" type="xml">
             <list default_order="id asc">
+                <header>
+                    <button name="action_generate_demo_teachers" groups="base.group_system,school_system.group_school_admin"
+                            type="object"
+                            string="Generate"
+                            class="btn-primary"
+                            display="always"
+                            help="Generate 30 uniquely identified demo teachers for testing."/>
+                </header>
                 <field name="employee_id" readonly="1"/>
                 <field name="name"/>
                 <field name="subject" string="Specialization"/>
@@ -43,6 +51,14 @@
         <field name="model">school.teacher</field>
         <field name="arch" type="xml">
             <kanban default_order="id asc" class="o_school_teacher_kanban">
+                <header>
+                    <button name="action_generate_demo_teachers" groups="base.group_system,school_system.group_school_admin"
+                            type="object"
+                            string="Generate"
+                            class="btn-primary"
+                            display="always"
+                            help="Generate 30 uniquely identified demo teachers for testing."/>
+                </header>
                 <field name="id"/>
                 <field name="employee_id"/>
                 <field name="name"/>
@@ -109,6 +125,10 @@
         <field name="model">school.teacher</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_create_user" type="object" string="Create User"
+                            class="btn-primary" groups="base.group_system,school_system.group_school_admin" invisible="user_id or not email"/>
+                </header>
                 <sheet>
                     <field name="image_128" invisible="1"/>
                     <field name="write_date" invisible="1"/>
@@ -130,6 +150,7 @@
                         <group string="Contact">
                             <field name="phone"/>
                             <field name="email"/>
+                            <field name="user_id" readonly="1" groups="base.group_system,school_system.group_school_admin"/>
                             <field name="active"/>
                         </group>
                     </group>

@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_enroll_schedule_slot_my_list" model="ir.ui.view">
+        <field name="name">enroll.schedule.slot.my.list</field><field name="model">enroll.schedule.slot</field>
+        <field name="arch" type="xml">
+            <list string="My Weekly Schedule" create="0" edit="0" delete="0" default_order="day_order, start_time, period">
+                <field name="day" widget="badge"/><field name="start_time" widget="float_time"/>
+                <field name="end_time" widget="float_time"/><field name="period"/>
+                <field name="subject_id"/><field name="schedule_id" string="Class / Shift"/>
+                <field name="teacher_id"/><field name="room" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ASSIGNMENTS -->
+    <record id="view_school_assignment_list" model="ir.ui.view">
+        <field name="name">school.assignment.list</field><field name="model">school.assignment</field>
+        <field name="arch" type="xml">
+            <list string="Assignments" decoration-muted="state == 'cancelled'" decoration-warning="state == 'draft'" decoration-success="state == 'published'">
+                <field name="name"/><field name="assignment_type" widget="badge"/><field name="subject_id"/>
+                <field name="classroom_id"/><field name="shift"/><field name="teacher_id"/>
+                <field name="issue_date"/><field name="due_date"/><field name="submitted_count"/>
+                <field name="eligible_student_count"/><field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_school_assignment_form" model="ir.ui.view">
+        <field name="name">school.assignment.form</field><field name="model">school.assignment</field>
+        <field name="arch" type="xml">
+            <form string="Assignment">
+                <header>
+                    <button name="action_publish" type="object" string="Publish to Students" class="btn-primary" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state != 'draft'"/>
+                    <button name="action_open_submissions" type="object" string="View Submissions" class="btn-secondary" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state == 'draft'"/>
+                    <button name="action_close" type="object" string="Close" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state != 'published'"/>
+                    <button name="action_cancel" type="object" string="Cancel" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state in ['cancelled', 'closed']"/>
+                    <button name="action_open_my_submission" type="object" string="Open My Submission" class="btn-primary" groups="school_system.group_school_student" invisible="state not in ['published', 'closed']"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,published,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Chapter 3 homework"/></h1></div>
+                    <group>
+                        <group string="Academic Assignment">
+                            <field name="assignment_type"/><field name="subject_id"/>
+                            <field name="classroom_id"/><field name="shift"/><field name="teacher_id" groups="base.group_system,school_system.group_school_admin"/>
+                        </group>
+                        <group string="Dates and Scoring">
+                            <field name="issue_date"/><field name="due_date"/><field name="max_score"/>
+                            <field name="submission_count" readonly="1"/><field name="submitted_count" readonly="1"/><field name="eligible_student_count" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Instructions"><field name="description" widget="html" placeholder="Explain the learning objectives, tasks and submission requirements..."/></page>
+                        <page string="Reference Files"><field name="attachment_ids" widget="many2many_binary"/></page>
+                        <page string="Student Submissions" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher">
+                            <field name="submission_ids" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="student_id"/><field name="submitted_at"/><field name="state" widget="badge"/>
+                                    <field name="score"/><field name="max_score"/><field name="graded_by"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <field name="calendar_event_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_school_assignment_submission_list" model="ir.ui.view">
+        <field name="name">school.assignment.submission.list</field><field name="model">school.assignment.submission</field>
+        <field name="arch" type="xml">
+            <list string="Assignment Submissions">
+                <field name="assignment_id"/><field name="student_id"/><field name="submitted_at"/>
+                <field name="state" widget="badge"/><field name="score"/><field name="max_score"/><field name="graded_by"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_school_assignment_submission_form" model="ir.ui.view">
+        <field name="name">school.assignment.submission.form</field><field name="model">school.assignment.submission</field>
+        <field name="arch" type="xml">
+            <form string="Assignment Submission">
+                <header>
+                    <button name="action_submit" type="object" string="Submit Assignment" class="btn-primary" groups="school_system.group_school_student" invisible="state != 'draft'"/>
+                    <button name="action_grade" type="object" string="Save Grade" class="btn-primary" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state not in ['submitted', 'late']"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,graded"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group><field name="assignment_id" readonly="1"/><field name="student_id" readonly="1"/><field name="teacher_id" readonly="1"/></group>
+                        <group><field name="due_date" readonly="1"/><field name="submitted_at" readonly="1"/><field name="max_score" readonly="1"/></group>
+                    </group>
+                    <notebook>
+                        <page string="Student Work"><field name="submission_text" widget="html" placeholder="Write your answer here..."/><field name="attachment_ids" widget="many2many_binary"/></page>
+                        <page string="Teacher Assessment" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher">
+                            <group><field name="score"/><field name="graded_by" readonly="1"/><field name="graded_at" readonly="1"/></group>
+                            <field name="feedback" widget="html" placeholder="Feedback and improvement suggestions..."/>
+                        </page>
+                        <page string="Feedback" groups="school_system.group_school_student"><field name="score" readonly="1"/><field name="feedback" widget="html" readonly="1"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_school_assignments" model="ir.actions.act_window">
+        <field name="name">Assignments</field><field name="res_model">school.assignment</field><field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_school_assignment_list"/><field name="domain">[('state', '!=', 'cancelled')]</field>
+    </record>
+    <record id="action_school_assignment_submissions" model="ir.actions.act_window">
+        <field name="name">Assignment Submissions</field><field name="res_model">school.assignment.submission</field><field name="view_mode">list,form</field><field name="view_id" ref="view_school_assignment_submission_list"/>
+    </record>
+
+    <!-- EXAMS -->
+    <record id="view_school_exam_list" model="ir.ui.view">
+        <field name="name">school.exam.list</field><field name="model">school.exam</field>
+        <field name="arch" type="xml">
+            <list string="Examinations" decoration-warning="state == 'draft'" decoration-success="state == 'published'">
+                <field name="name"/><field name="subject_id"/><field name="classroom_id"/>
+                <field name="shift"/><field name="teacher_id"/><field name="exam_date"/>
+                <field name="start_time" widget="float_time"/><field name="end_time" widget="float_time"/>
+                <field name="result_count"/><field name="completed_count"/><field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_school_exam_form" model="ir.ui.view">
+        <field name="name">school.exam.form</field><field name="model">school.exam</field>
+        <field name="arch" type="xml">
+            <form string="Examination">
+                <header>
+                    <button name="action_publish" type="object" string="Publish Exam" class="btn-primary" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state != 'draft'"/>
+                    <button name="action_open_results" type="object" string="View Results" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state == 'draft'"/>
+                    <button name="action_open_survey" type="object" string="Open Linked Survey" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="not survey_id"/>
+                    <button name="action_mark_done" type="object" string="Mark Completed" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state != 'published'"/>
+                    <button name="action_cancel" type="object" string="Cancel" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state in ['cancelled', 'done']"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,published,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Midterm Examination"/></h1></div>
+                    <group>
+                        <group string="Academic Scope"><field name="subject_id"/><field name="classroom_id"/><field name="shift"/><field name="teacher_id" groups="base.group_system,school_system.group_school_admin"/></group>
+                        <group string="Examination Time"><field name="exam_date"/><field name="start_time" widget="float_time"/><field name="end_time" widget="float_time"/><field name="duration_hours" readonly="1"/><field name="total_marks"/></group>
+                    </group>
+                    <group string="Online Assessment"><field name="survey_id" placeholder="Link an Odoo Survey quiz (optional)"/></group>
+                    <notebook>
+                        <page string="Instructions"><field name="instructions" widget="html" placeholder="Exam rules, materials allowed, preparation guidance..."/></page>
+                        <page string="Student Results" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher">
+                            <field name="result_ids" readonly="1"><list create="0" edit="0" delete="0"><field name="student_id"/><field name="score"/><field name="total_marks"/><field name="percentage"/><field name="grade" widget="badge"/><field name="state" widget="badge"/></list></field>
+                        </page>
+                    </notebook>
+                    <field name="calendar_event_id" invisible="1"/><field name="company_id" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_school_exam_result_list" model="ir.ui.view">
+        <field name="name">school.exam.result.list</field><field name="model">school.exam.result</field>
+        <field name="arch" type="xml">
+            <list string="Examination Results"><field name="exam_id"/><field name="student_id"/><field name="subject_id"/><field name="exam_date"/><field name="score"/><field name="total_marks"/><field name="percentage"/><field name="grade" widget="badge"/><field name="state" widget="badge"/></list>
+        </field>
+    </record>
+    <record id="view_school_exam_result_form" model="ir.ui.view">
+        <field name="name">school.exam.result.form</field><field name="model">school.exam.result</field>
+        <field name="arch" type="xml">
+            <form string="Examination Result">
+                <header><button name="action_grade" type="object" string="Finalize Grade" class="btn-primary" groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" invisible="state == 'graded'"/><field name="state" widget="statusbar" statusbar_visible="pending,graded"/></header>
+                <sheet>
+                    <group><group><field name="exam_id" readonly="1"/><field name="student_id" readonly="1"/><field name="subject_id" readonly="1"/></group><group><field name="exam_date" readonly="1"/><field name="score"/><field name="total_marks" readonly="1"/><field name="percentage" readonly="1"/><field name="grade" readonly="1" widget="badge"/></group></group>
+                    <group><field name="feedback" widget="html" placeholder="Feedback for the student..."/></group>
+                    <group><field name="graded_by" readonly="1"/><field name="graded_at" readonly="1"/></group>
+                </sheet><chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_school_exams" model="ir.actions.act_window">
+        <field name="name">Exams</field><field name="res_model">school.exam</field><field name="view_mode">list,form</field><field name="view_id" ref="view_school_exam_list"/>
+        <field name="domain">[('state', '!=', 'cancelled')]</field>
+    </record>
+    <record id="action_school_exam_results" model="ir.actions.act_window">
+        <field name="name">Examination Results</field><field name="res_model">school.exam.result</field><field name="view_mode">list,form</field><field name="view_id" ref="view_school_exam_result_list"/>
+    </record>
+</odoo>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- A single role-based workspace inside the existing School application. -->
+    <menuitem id="menu_school_workspace" name="My Workspace"
+              parent="school_system.menu_school_root"
+              groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher,school_system.group_school_student"
+              sequence="5"/>
+    <menuitem id="menu_school_learning" name="Learning &amp; Schedule"
+              parent="menu_school_workspace"
+              groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher,school_system.group_school_student"
+              sequence="10"/>
+    <menuitem id="menu_school_admin_tools" name="Academic Management"
+              parent="school_system.menu_school_root"
+              groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher"
+              sequence="20"/>
+
+    <record id="school_system.menu_school_my_profile" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_school_workspace"/>
+        <field name="sequence">5</field>
+    </record>
+    <menuitem id="menu_school_teacher_my_profile" name="My Profile"
+              parent="menu_school_workspace" action="action_school_teacher_my_profile"
+              groups="school_system.group_school_teacher" sequence="5"/>
+
+    <record id="school_system.menu_school_students" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_school_admin_tools"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+        <field name="sequence">10</field>
+    </record>
+    <record id="school_system.menu_school_teachers" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_school_admin_tools"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+        <field name="sequence">20</field>
+    </record>
+    <record id="school_system.menu_school_classrooms" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_school_learning"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin'), ref('school_system.group_school_teacher'), ref('school_system.group_school_student')])]"/>
+        <field name="sequence">30</field>
+    </record>
+    <record id="school_system.menu_school_scores" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_school_admin_tools"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin'), ref('school_system.group_school_teacher')])]"/>
+        <field name="sequence">40</field>
+    </record>
+    <record id="school_system.menu_school_dashboard" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_school_admin_tools"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+        <field name="sequence">5</field>
+    </record>
+
+    <record id="school_system.menu_school_root" model="ir.ui.menu">
+        <field name="sequence">10</field>
+    </record>
+
+    <menuitem id="menu_school_my_schedule" name="My Schedule"
+              parent="menu_school_learning" action="action_school_my_schedule_window"
+              groups="school_system.group_school_teacher,school_system.group_school_student" sequence="10"/>
+    <menuitem id="menu_school_calendar" name="School Calendar"
+              parent="menu_school_learning" action="action_school_my_calendar_window"
+              groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher,school_system.group_school_student" sequence="20"/>
+    <!-- Keep holiday records and attendance checks, but remove the standalone
+         Public Holidays menu from both the School workspace and Calendar app. -->
+    <record id="menu_school_holidays" model="ir.ui.menu">
+        <field name="name">Public Holidays</field>
+        <field name="active" eval="False"/>
+    </record>
+    <record id="custom_calendar.menu_custom_calendar_holidays" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+    <menuitem id="menu_school_assignments" name="Assignments"
+              parent="menu_school_learning" action="action_school_assignments"
+              groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher,school_system.group_school_student" sequence="40"/>
+    <menuitem id="menu_school_exams" name="Exams"
+              parent="menu_school_learning" action="action_school_exams"
+              groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher,school_system.group_school_student" sequence="50"/>
+    <menuitem id="menu_school_assignment_submissions" name="Assignment Submissions"
+              parent="menu_school_admin_tools" action="action_school_assignment_submissions"
+              groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" sequence="50"/>
+    <menuitem id="menu_school_exam_results" name="Examination Results"
+              parent="menu_school_admin_tools" action="action_school_exam_results"
+              groups="base.group_system,school_system.group_school_admin,school_system.group_school_teacher" sequence="60"/>
+
+    <!-- Give the dedicated school administrator the same Enrollment workspace as system administrators. -->
+    <record id="enroll_system.menu_enrollment_root" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+    </record>
+    <record id="enroll_system.menu_enrollment_students" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+    </record>
+    <record id="enroll_system.menu_enrollment_enrollments" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+    </record>
+    <record id="enroll_system.menu_enrollment_subjects" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+    </record>
+    <record id="enroll_system.menu_enrollment_supplies" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+    </record>
+    <record id="enroll_system.menu_enrollment_study_holds" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('school_system.group_school_admin')])]"/>
+    </record>
+</odoo>

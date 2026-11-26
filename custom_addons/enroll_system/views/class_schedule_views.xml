@@ -1,5 +1,107 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <odoo>
+    <record id="view_enroll_schedule_student_popup_form" model="ir.ui.view">
+        <field name="name">enroll.schedule.student.popup.form</field>
+        <field name="model">enroll.schedule</field>
+        <field name="arch" type="xml">
+            <form string="My Timetable" create="0" edit="0" delete="0">
+                <sheet>
+                    <div class="o_enroll_schedule_detail_header">
+                        <div>
+                            <span class="o_enroll_schedule_eyebrow">MY CLASS TIMETABLE</span>
+                            <h1><field name="shift" readonly="1"/></h1>
+                            <p><field name="classroom_id" readonly="1"/> · <field name="major_id" readonly="1"/> · <field name="year_level" readonly="1"/></p>
+                        </div>
+                    </div>
+                    <div class="o_enroll_schedule_summary">
+                        <div><span>Weekly periods:</span> <strong><field name="student_visible_slot_count"/></strong></div>
+                        <div><span>Subjects assigned:</span> <strong><field name="student_visible_subject_count"/></strong></div>
+                        <div><span>Teachers assigned:</span> <strong><field name="student_visible_teacher_count"/></strong></div>
+                    </div>
+                    <div class="o_enroll_schedule_section_heading">
+                        <div><h2>Weekly Subject Plan</h2><p>Your scheduled subjects and teaching assignments.</p></div>
+                    </div>
+                    <field name="student_visible_slot_ids" nolabel="1" readonly="1" class="o_enroll_schedule_slot_list">
+                        <list create="0" edit="0" delete="0" default_order="day_order, start_time, period">
+                            <field name="day"/>
+                            <field name="period"/>
+                            <field name="start_time" widget="float_time"/>
+                            <field name="end_time" widget="float_time"/>
+                            <field name="subject_id"/>
+                            <field name="teacher_id"/>
+                        </list>
+                    </field>
+                </sheet>
+                <footer>
+                    <button string="Close" special="cancel" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_enroll_schedule_teacher_popup_form" model="ir.ui.view">
+        <field name="name">enroll.schedule.teacher.popup.form</field>
+        <field name="model">enroll.schedule</field>
+        <field name="arch" type="xml">
+            <form string="My Teaching Timetable" create="0" delete="0">
+                <sheet>
+                    <div class="o_enroll_schedule_detail_header">
+                        <div>
+                            <span class="o_enroll_schedule_eyebrow">MY SPECIALIZED SUBJECTS</span>
+                            <h1><field name="shift" readonly="1"/></h1>
+                            <p><field name="classroom_id" readonly="1"/> · <field name="major_id" readonly="1"/> · <field name="year_level" readonly="1"/></p>
+                        </div>
+                    </div>
+                    <div class="o_enroll_schedule_summary">
+                        <div><span>My weekly periods:</span> <strong><field name="teacher_visible_slot_count"/></strong></div>
+                        <div><span>My subjects:</span> <strong><field name="teacher_visible_subject_count"/></strong></div>
+                        <div><span>Assigned teachers:</span> <strong><field name="teacher_visible_teacher_count"/></strong></div>
+                    </div>
+                    <div class="o_enroll_schedule_section_heading">
+                        <div><h2>My Teaching Periods</h2><p>Only timetable periods assigned to you for subjects in your specialization are shown.</p></div>
+                    </div>
+                    <field name="slot_ids" nolabel="1" class="o_enroll_schedule_slot_list">
+                        <list editable="bottom" create="0" delete="0" default_order="day_order,start_time,period">
+                            <field name="day" readonly="1"/>
+                            <field name="period" readonly="1"/>
+                            <field name="start_time" widget="float_time" readonly="1"/>
+                            <field name="end_time" widget="float_time" readonly="1"/>
+                            <field name="available_subject_ids" column_invisible="True"/>
+                            <field name="teacher_specialization_subject_ids" column_invisible="True"/>
+                            <field name="subject_id" domain="[('id', 'in', available_subject_ids), ('id', 'in', teacher_specialization_subject_ids)]" options="{'no_create': True}"/>
+                            <field name="teacher_id" readonly="1"/>
+                            <field name="room"/>
+                            <field name="is_today" column_invisible="True"/>
+                            <button name="action_view_subject_attendance" type="object" string="View Attendance" icon="fa-calendar-check-o" class="btn-link" invisible="not subject_id or not is_today"/>
+                        </list>
+                        <form string="My Teaching Period">
+                            <sheet>
+                                <group>
+                                    <group string="Period">
+                                        <field name="day" readonly="1"/>
+                                        <field name="period" readonly="1"/>
+                                        <field name="start_time" widget="float_time" readonly="1"/>
+                                        <field name="end_time" widget="float_time" readonly="1"/>
+                                    </group>
+                                    <group string="My Assignment">
+                                        <field name="available_subject_ids" invisible="1"/>
+                                        <field name="teacher_specialization_subject_ids" invisible="1"/>
+                                        <field name="subject_id" domain="[('id', 'in', available_subject_ids), ('id', 'in', teacher_specialization_subject_ids)]" options="{'no_create': True}"/>
+                                        <field name="teacher_id" readonly="1"/>
+                                        <field name="room"/>
+                                    </group>
+                                </group>
+                                <button name="action_view_subject_attendance" type="object" string="Open Subject Attendance" class="btn-primary" icon="fa-list-alt" invisible="not subject_id or not is_today"/>
+                                <field name="is_today" invisible="1"/>
+                            </sheet>
+                        </form>
+                    </field>
+                </sheet>
+                <footer><button string="Close" special="cancel" class="btn-primary"/></footer>
+            </form>
+        </field>
+    </record>
+
 <record id="view_school_classroom_form_schedule" model="ir.ui.view">
         <field name="name">school.classroom.form.schedule</field>
         <field name="model">school.classroom</field>
@@ -28,6 +130,8 @@
                             <field name="slot_count"/>
                             <field name="assigned_subject_count"/>
                             <field name="assigned_teacher_count"/>
+                            <field name="is_my_makeup_schedule"/>
+                            <field name="is_my_teacher_schedule"/>
                             <templates>
                                 <t t-name="card">
                                     <div class="o_enroll_shift_card">
@@ -38,22 +142,29 @@
                                                     <i t-elif="record.shift.raw_value === 'afternoon'" class="fa fa-sun-o"/>
                                                     <i t-else="" class="fa fa-moon-o"/>
                                                 </span>
-                                                <strong class="o_enroll_shift_name">&#160;<t t-esc="record.shift.value or 'Shift'"/></strong>
-                                                <span t-if="record.active.raw_value" class="o_enroll_shift_state">&#160;Active</span>
-                                                <span t-else="" class="o_enroll_shift_state is_inactive">&#160;Inactive</span>
+                                                <strong class="o_enroll_shift_name"> <t t-esc="record.shift.value or 'Shift'"/></strong>
+                                                <span t-if="record.active.raw_value" class="o_enroll_shift_state"> Active</span>
+                                                <span t-else="" class="o_enroll_shift_state is_inactive"> Inactive</span>
+                                                <span t-if="record.is_my_makeup_schedule.raw_value" class="o_enroll_shift_state"> Make-up Class</span>
                                             </div>
                                         </div>
                                         <div class="o_enroll_shift_card_body">
                                             <div class="o_enroll_shift_major" t-esc="record.major_id.value or 'Major not assigned'"/>
                                             <div class="o_enroll_shift_year" t-esc="record.year_level.value or 'Year not set'"/>
                                             <div class="o_enroll_shift_metrics">
-                                                <div><span>Periods:&#160;</span><strong t-esc="record.slot_count.value or 0"/></div>
-                                                <div><span>Subjects:&#160;</span><strong t-esc="record.assigned_subject_count.value or 0"/></div>
-                                                <div><span>Teachers:&#160;</span><strong t-esc="record.assigned_teacher_count.value or 0"/></div>
+                                                <div><span>Periods: </span><strong t-esc="record.slot_count.value or 0"/></div>
+                                                <div><span>Subjects: </span><strong t-esc="record.assigned_subject_count.value or 0"/></div>
+                                                <div><span>Teachers: </span><strong t-esc="record.assigned_teacher_count.value or 0"/></div>
                                             </div>
-                                            <a type="open" class="btn btn-primary o_enroll_shift_open" style="margin-top: 24px !important;">
-                                                <span>Open Timetable</span>&#160;<i class="fa fa-arrow-right" aria-hidden="true"/>
+                                            <a type="open" class="btn btn-primary o_enroll_shift_open" style="margin-top: 24px !important;" groups="base.group_system,school_system.group_school_admin">
+                                                <span>Open Timetable</span> <i class="fa fa-arrow-right" aria-hidden="true"/>
                                             </a>
+                                            <button t-if="record.is_my_teacher_schedule.raw_value" type="object" name="action_open_teacher_timetable" class="btn btn-primary o_enroll_shift_open" style="margin-top: 24px !important;" groups="school_system.group_school_teacher">
+                                                <span>Open Timetable</span> <i class="fa fa-arrow-right" aria-hidden="true"/>
+                                            </button>
+                                            <button type="object" name="action_open_student_timetable" class="btn btn-primary o_enroll_shift_open" style="margin-top: 24px !important;" groups="school_system.group_school_student">
+                                                <span>Open Timetable</span> <i class="fa fa-arrow-right" aria-hidden="true"/>
+                                            </button>
                                         </div>
                                     </div>
                                 </t>
@@ -67,15 +178,20 @@
                                         <h1><field name="shift" readonly="1"/></h1>
                                         <p><field name="classroom_id" readonly="1"/> · <field name="major_id" readonly="1"/> · <field name="year_level" readonly="1"/></p>
                                     </div>
-                                    <div class="o_enroll_schedule_header_actions">
-                                        <button name="action_auto_assign_subjects" type="object" string="Auto Assign Subjects" class="btn-primary" icon="fa-magic"/>
+                                    <div class="o_enroll_schedule_header_actions" groups="base.group_system,school_system.group_school_admin">
+                                        <button name="action_auto_assign_subjects" type="object" string="Auto Assign Subjects" class="btn-primary" icon="fa-magic" groups="base.group_system,school_system.group_school_admin"/>
                                         <div class="o_enroll_schedule_active_toggle"><field name="active" widget="boolean_toggle"/></div>
                                     </div>
                                 </div>
-                                <div class="o_enroll_schedule_summary">
+                                <div class="o_enroll_schedule_summary" groups="base.group_system,school_system.group_school_admin">
                                     <div><span>Weekly periods:</span> <strong><field name="slot_count"/></strong></div>
                                     <div><span>Subjects assigned:</span> <strong><field name="assigned_subject_count"/></strong></div>
                                     <div><span>Teachers assigned:</span> <strong><field name="assigned_teacher_count"/></strong></div>
+                                </div>
+                                <div class="o_enroll_schedule_summary" groups="school_system.group_school_teacher">
+                                    <div><span>My weekly periods:</span> <strong><field name="teacher_visible_slot_count"/></strong></div>
+                                    <div><span>My subjects:</span> <strong><field name="teacher_visible_subject_count"/></strong></div>
+                                    <div><span>Assigned teachers:</span> <strong><field name="teacher_visible_teacher_count"/></strong></div>
                                 </div>
                                 <div class="o_enroll_schedule_section_heading">
                                     <div><h2>Weekly Subject Plan</h2><p>Each period is assigned a subject and its responsible teacher.</p></div>
@@ -88,17 +204,21 @@
                                         <field name="end_time" widget="float_time" readonly="1"/>
                                         <field name="available_subject_ids" column_invisible="True"/>
                                         <field name="major_id" column_invisible="True"/>
-                                        <field name="subject_id" options="{'no_create': True}"/>
-                                        
-                                        <field name="teacher_id" options="{'no_create': True}"/>
+                                        <field name="teacher_specialization_subject_ids" column_invisible="True" groups="school_system.group_school_teacher"/>
+                                        <field name="subject_id" options="{'no_create': True}" groups="base.group_system,school_system.group_school_admin"/>
+                                        <field name="subject_id" domain="[('id', 'in', available_subject_ids), ('id', 'in', teacher_specialization_subject_ids)]" options="{'no_create': True}" groups="school_system.group_school_teacher"/>
+                                        <field name="teacher_id" options="{'no_create': True}" groups="base.group_system,school_system.group_school_admin"/>
+                                        <field name="teacher_id" readonly="1" options="{'no_create': True}" groups="school_system.group_school_teacher"/>
                                         <field name="subject_student_count" string="Students" optional="show" readonly="1"/>
                                         <field name="today_attendance_count" string="Today's Records" optional="hide" readonly="1"/>
                                         <field name="today_present_count" string="Present Today" optional="hide" readonly="1"/>
-                                        <button name="action_view_subject_attendance" type="object" string="View Attendance" icon="fa-calendar-check-o" class="btn-link" invisible="not subject_id"/>
+                                        <field name="is_today" column_invisible="True"/>
+                                        <button name="action_view_subject_attendance" type="object" string="View Attendance" icon="fa-calendar-check-o" class="btn-link" invisible="not subject_id or not is_today" groups="base.group_system,school_system.group_school_teacher"/>
                                     </list>
                                     <form string="Subject Period">
                                         <sheet>
-                                            <div class="oe_title"><h2><field name="subject_id" placeholder="Select a subject"/></h2></div>
+                                            <div class="oe_title" groups="base.group_system,school_system.group_school_admin"><h2><field name="subject_id" placeholder="Select a subject"/></h2></div>
+                                            <div class="oe_title" groups="school_system.group_school_teacher"><h2><field name="subject_id" placeholder="Select a specialized subject" domain="[('id', 'in', available_subject_ids), ('id', 'in', teacher_specialization_subject_ids)]"/></h2></div>
                                             <group>
                                                 <group string="Period">
                                                     <field name="day" readonly="1"/>
@@ -108,16 +228,18 @@
                                                 </group>
                                                 <group string="Teaching Assignment">
                                                     <field name="available_subject_ids" invisible="1"/>
+                                                    <field name="teacher_specialization_subject_ids" invisible="1" groups="school_system.group_school_teacher"/>
                                                     <field name="major_id" readonly="1"/>
-                                                    
-                                                    <field name="teacher_id" options="{'no_create': True}"/>
+                                                    <field name="teacher_id" options="{'no_create': True}" groups="base.group_system,school_system.group_school_admin"/>
+                                                    <field name="teacher_id" readonly="1" options="{'no_create': True}" groups="school_system.group_school_teacher"/>
                                                     <field name="room"/>
                                                 </group>
                                             </group>
                                             <div class="o_enroll_subject_attendance_panel">
+                                                <field name="is_today" invisible="1"/>
                                                 <div><i class="fa fa-users me-2"/><strong><field name="subject_student_count"/> enrolled students</strong></div>
                                                 <div><i class="fa fa-calendar-check-o me-2"/><strong><field name="today_attendance_count"/> attendance records today</strong></div>
-                                                <button name="action_view_subject_attendance" type="object" string="Open Subject Attendance" class="btn-primary" icon="fa-list-alt" invisible="not subject_id"/>
+                                                <button name="action_view_subject_attendance" type="object" string="Open Subject Attendance" class="btn-primary" icon="fa-list-alt" invisible="not subject_id or not is_today" groups="base.group_system,school_system.group_school_teacher"/>
                                             </div>
                                         </sheet>
                                     </form>
@@ -173,6 +295,74 @@
                 <attribute name="string">Class Coordinator</attribute>
             </xpath>
         </field>
+    </record>
+
+
+    <!-- Teachers can edit their managed classes, but the global academic
+         structure (Primary Major and Year Level) remains administrator-only. -->
+    <record id="view_school_classroom_teacher_academic_structure_readonly" model="ir.ui.view">
+        <field name="name">school.classroom.form.teacher.academic.structure.readonly</field>
+        <field name="model">school.classroom</field>
+        <field name="inherit_id" ref="view_school_classroom_form_schedule"/>
+        <field name="group_ids" eval="[(5, 0, 0)]"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/group/group/field[@name='year_level']" position="replace"><field name="year_level" groups="base.group_system,school_system.group_school_admin"/><field name="year_level" readonly="1" groups="school_system.group_school_teacher"/><field name="year_level" readonly="1" groups="school_system.group_school_student"/></xpath><xpath expr="//sheet/group/group/field[@name='major_id']" position="replace"><field name="major_id" groups="base.group_system,school_system.group_school_admin"/><field name="major_id" readonly="1" groups="school_system.group_school_teacher"/><field name="major_id" readonly="1" groups="school_system.group_school_student"/></xpath></field>
+    </record>
+
+    <!-- Students can open their class for reference but never enter edit mode. -->
+    <record id="view_school_classroom_form_student_readonly" model="ir.ui.view">
+        <field name="name">school.classroom.form.student.readonly</field>
+        <field name="model">school.classroom</field>
+        <field name="inherit_id" ref="view_school_classroom_form_schedule"/>
+        <field name="group_ids" eval="[(5, 0, 0)]"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="edit">0</attribute>
+                <attribute name="create">0</attribute>
+                <attribute name="delete">0</attribute>
+            </xpath>
+        </field>
+    <field name="active" eval="False"/></record>
+
+    <!-- Student presentation: only their current shift is available through
+         record rules; the page is read-only and shows only personal attendance. -->
+    <record id="view_school_classroom_student_schedule_readonly" model="ir.ui.view">
+        <field name="name">school.classroom.form.student.schedule.readonly</field>
+        <field name="model">school.classroom</field>
+        <field name="inherit_id" ref="view_school_classroom_form_schedule"/>
+        <field name="group_ids" eval="[(5, 0, 0)]"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='schedule_attendance']" position="attributes">
+                <attribute name="string">Schedule</attribute>
+            </xpath>
+            <!-- Keep attendance as its own notebook tab, immediately after Schedule. -->
+            <xpath expr="//page[@name='schedule_attendance']" position="after">
+                <page string="My Attendance" name="my_attendance"
+                      groups="school_system.group_school_student"
+                      class="o_school_student_attendance_page">
+                    <div class="o_school_class_schedule_intro">
+                        <div class="o_school_class_schedule_intro_content">
+                            <h2><i class="fa fa-calendar-check-o" aria-hidden="true"/> <span>My Attendance</span></h2>
+                            <p>Review your attendance history and notes.</p>
+                        </div>
+                    </div>
+                    <field name="my_attendance_ids" nolabel="1"
+                           groups="school_system.group_school_student">
+                        <list create="0" edit="0" delete="0" default_order="date desc">
+                            <field name="date"/>
+                            <field name="shift"/>
+                            <field name="class_id" string="Class" optional="show"/>
+                            <field name="subject_name" string="Subject"/>
+                            <field name="status" widget="badge"
+                                   decoration-success="status == 'present'"
+                                   decoration-danger="status == 'absent'"
+                                   decoration-warning="status == 'late'"
+                                   decoration-info="status == 'excused'"/>
+                            <field name="notes" optional="show"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath></field>
     </record>
 
 </odoo>

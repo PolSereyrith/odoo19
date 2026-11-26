@@ -6,7 +6,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -60,12 +60,27 @@ class CustomCalendarEvent(models.Model):
         copy=False,
         index=True,
     )
+    holiday_manual_override = fields.Boolean(
+        string="Keep Manual Correction",
+        default=False,
+        copy=False,
+        help="When enabled, automatic Cambodian holiday synchronization will preserve this event's manually corrected title and dates.",
+    )
     active = fields.Boolean(default=True)
 
     _holiday_external_id_unique = models.Constraint(
         "unique(holiday_external_id)",
         "This imported holiday already exists.",
     )
+
+    def write(self, vals):
+        vals = dict(vals)
+        if not self.env.context.get("skip_holiday_manual_override") and {
+            "name", "start_date", "stop_date"
+        }.intersection(vals):
+            if self.filtered("is_public_holiday"):
+                vals.setdefault("holiday_manual_override", True)
+        return super().write(vals)
 
     @api.constrains("start_date", "stop_date")
     def _check_event_dates(self):
@@ -218,7 +233,11 @@ class CustomCalendarEvent(models.Model):
                 ], limit=1)
 
             if existing:
-                existing.write(values)
+                if existing.holiday_manual_override:
+                    # Preserve administrator-approved local corrections across
+                    # daily API refreshes while retaining the external ID.
+                    continue
+                existing.with_context(skip_holiday_manual_override=True).write(values)
             else:
                 Event.create(values)
 
@@ -246,6 +265,11 @@ class CustomCalendarEvent(models.Model):
         return True
 
     def action_sync_cambodian_holidays(self):
+        if not (
+            self.env.user.has_group("base.group_system")
+            or self.env.user.has_group("school_system.group_school_admin")
+        ):
+            raise AccessError(_("Only school administrators can synchronize Cambodian public holidays."))
         current_year = fields.Date.today().year
 
         count_current = self._sync_cambodian_holidays(current_year)

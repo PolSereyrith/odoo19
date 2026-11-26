@@ -178,6 +178,7 @@ class EnrollmentMajor(models.Model):
 
 class EnrollmentMajorBook(models.Model):
     _name = 'enroll.major.book'
+    _inherit = ['image.mixin']
     _description = 'Major Text Book'
     _order = 'year_level, sequence, name'
 

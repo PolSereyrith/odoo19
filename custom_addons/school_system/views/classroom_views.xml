@@ -6,6 +6,14 @@
         <field name="model">school.classroom</field>
         <field name="arch" type="xml">
             <list>
+                <header>
+                    <button name="action_generate_demo_classrooms" groups="base.group_system,school_system.group_school_admin"
+                            type="object"
+                            string="Generate"
+                            class="btn-primary"
+                            display="always"
+                            help="Generate classrooms A1-C3 with unique class codes."/>
+                </header>
                 <field name="code"/>
                 <field name="name"/>
                 <field name="teacher_id" column_invisible="True"/>
@@ -34,11 +42,24 @@
         <field name="model">school.classroom</field>
         <field name="arch" type="xml">
             <kanban default_order="name" class="o_school_classroom_kanban">
+                <header>
+                    <button name="action_generate_demo_classrooms" groups="base.group_system,school_system.group_school_admin"
+                            type="object"
+                            string="Generate"
+                            class="btn-primary"
+                            display="always"
+                            help="Generate classrooms A1-C3 with unique class codes."/>
+                </header>
                 <field name="id"/>
                 <field name="code"/>
                 <field name="name"/>
                 <field name="student_count"/>
                 <field name="capacity"/>
+                <field name="student_card_is_student"/>
+                <field name="student_card_shift_display"/>
+                <field name="student_card_shift_count_display"/>
+                <field name="student_card_count_value"/>
+                <field name="student_card_has_single_shift"/>
                 <field name="active"/>
                 <templates>
                     <t t-name="card">
@@ -48,7 +69,15 @@
                                      t-esc="(record.code.value or record.name.value or '?').slice(0, 2).toUpperCase()"/>
                                 <div class="o_school_classroom_mark_count">
                                     <i class="fa fa-users me-1"/>
-                                    <t t-esc="record.student_count.value or 0"/>
+                                    <t t-if="record.student_card_is_student.raw_value">
+                                        <t t-if="record.student_card_has_single_shift.raw_value">
+                                            <t t-esc="record.student_card_count_value.value or 0"/>
+                                        </t>
+                                        <t t-else="">—</t>
+                                    </t>
+                                    <t t-else="">
+                                        <t t-esc="record.student_count.value or 0"/>
+                                    </t>
                                 </div>
                             </div>
                             <div class="o_school_classroom_details flex-grow-1">
@@ -61,14 +90,26 @@
                                     <i class="fa fa-hashtag me-2"/>
                                     <span t-esc="record.code.value or '-'"/>
                                 </div>
-                                <div class="o_school_classroom_line">
-                                    <i class="fa fa-users me-2"/>
-                                    <span>
-                                        <t t-esc="record.student_count.value or 0"/> students
-                                        <span class="text-muted">/</span>
-                                        <t t-esc="record.capacity.value or 0"/> capacity
-                                    </span>
-                                </div>
+                                <t t-if="record.student_card_is_student.raw_value">
+                                    <div class="o_school_classroom_line">
+                                        <i class="fa fa-clock-o me-2"/>
+                                        <span>Shift: <t t-esc="record.student_card_shift_display.value or 'Not assigned'"/></span>
+                                    </div>
+                                    <div class="o_school_classroom_line">
+                                        <i class="fa fa-users me-2"/>
+                                        <span t-esc="record.student_card_shift_count_display.value or 'No shift occupancy data'"/>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <div class="o_school_classroom_line">
+                                        <i class="fa fa-users me-2"/>
+                                        <span>
+                                            <t t-esc="record.student_count.value or 0"/> students
+                                            <span class="text-muted">/</span>
+                                            <t t-esc="record.capacity.value or 0"/> capacity
+                                        </span>
+                                    </div>
+                                </t>
                             </div>
                         </div>
                     </t>

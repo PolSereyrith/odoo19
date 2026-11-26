@@ -1,5 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.addons.school_system.models.email_validation import (
+    ensure_unique_school_email, normalize_school_email,
+)
 
 class EnrollmentStudent(models.Model):
     _name = 'enroll.student'
@@ -107,6 +110,7 @@ class EnrollmentStudent(models.Model):
         string='Current Year',
         default='1',
         required=True,
+        readonly=True,
     )
 
     status = fields.Selection(
@@ -121,11 +125,50 @@ class EnrollmentStudent(models.Model):
         string='Status',
         default='applicant',
         required=True,
+        readonly=True,
     )
 
     notes = fields.Text(
         string='Notes',
     )
+
+    @api.constrains('email')
+    def _check_unique_school_email(self):
+        for student in self:
+            if student.email:
+                school_profile = self.env['school.student'].sudo().browse(
+                    student.school_student_id
+                ).exists()
+                ensure_unique_school_email(
+                    self.env,
+                    student.email,
+                    student_id=school_profile.id if school_profile else None,
+                    enrollment_student_id=student.id,
+                    user_id=school_profile.user_id.id if school_profile and school_profile.user_id else None,
+                )
+
+
+    def _sync_status_from_enrollments(self):
+        """Derive the applicant lifecycle from regular enrollment decisions.
+
+        Special administrative states (on hold, withdrawn, graduated) are
+        preserved. Make-up enrollments do not change the applicant lifecycle.
+        """
+        for student in self:
+            if student.status in ('on_hold', 'withdrawn', 'graduated'):
+                continue
+            regular = self.env['enroll.enrollment'].sudo().search([
+                ('student_id', '=', student.id),
+                ('is_makeup', '=', False),
+            ])
+            if regular.filtered(lambda item: item.status in ('enrolled', 'completed')):
+                target_status = 'enrolled'
+            elif regular.filtered(lambda item: item.status == 'approved'):
+                target_status = 'approved'
+            else:
+                target_status = 'applicant'
+            if student.status != target_status:
+                student.status = target_status
 
     def action_add_major_enrollment(self):
         self.ensure_one()
@@ -146,6 +189,8 @@ class EnrollmentStudent(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if 'email' in vals:
+                vals['email'] = normalize_school_email(vals.get('email')) or False
             if vals.get('student_id', 'New') == 'New':
                 vals['student_id'] = self.env['ir.sequence'].next_by_code(
                     'enroll.student'
@@ -172,7 +217,7 @@ class EnrollmentStudent(models.Model):
                 'phone': student.phone,
                 'email': student.email,
                 'address': student.address,
-                'image_1920': student.with_context(bin_size=False).image_1920,
+                'image_1920': student.with_context(bin_size=False).image_1920 or False,
                 'enrollment_student_id': student.id,
             }
 
@@ -241,6 +286,31 @@ class EnrollmentStudent(models.Model):
 
             return school_student
 
+    def _sync_school_student_image(self):
+        """Make the Applicant photo the source of truth for School System."""
+        SchoolStudent = self.env['school.student'].sudo().with_context(active_test=False)
+        for student in self.sudo().with_context(active_test=False):
+            school_student = SchoolStudent.search(
+                [('enrollment_student_id', '=', student.id)], limit=1
+            )
+            if not school_student and student.school_student_id:
+                school_student = SchoolStudent.browse(
+                    student.school_student_id
+                ).exists()
+
+            if not school_student:
+                continue
+
+            image = student.with_context(bin_size=False).image_1920 or False
+            if school_student.with_context(bin_size=False).image_1920 != image:
+                school_student.with_context(
+                    from_enrollment_system=True,
+                    bin_size=False,
+                ).write({'image_1920': image})
+
+            if student.school_student_id != school_student.id:
+                student.write({'school_student_id': school_student.id})
+
     def _sync_school_student_status(self):
         SchoolStudent = self.env['school.student']
 
@@ -274,30 +344,26 @@ class EnrollmentStudent(models.Model):
                 })
 
     def write(self, vals):
+        vals = dict(vals)
+        if 'email' in vals:
+            vals['email'] = normalize_school_email(vals.get('email')) or False
         result = super().write(vals)
+
+        if 'email' in vals and not self.env.context.get('from_school_student'):
+            for student in self.filtered('school_student_id'):
+                school_profile = self.env['school.student'].sudo().browse(
+                    student.school_student_id
+                ).exists()
+                if school_profile:
+                    school_profile.with_context(from_enrollment_system=True).write({
+                        'email': student.email,
+                    })
 
         if 'status' in vals:
             self._sync_school_student_status()
 
-        # Keep the School System copy synchronized when the enrollment
-        # student's photo is changed after the school record was created.
+        # The Applicants menu is the single source of truth for student photos.
         if 'image_1920' in vals:
-            for student in self:
-                if not student.school_student_id:
-                    continue
-
-                school_student = self.env['school.student'].browse(
-                    student.school_student_id
-                ).exists()
-
-                if school_student:
-                    school_student.with_context(
-                        from_enrollment_system=True,
-                        bin_size=False,
-                    ).write({
-                        'image_1920': student.with_context(
-                            bin_size=False
-                        ).image_1920 or False,
-                    })
+            self._sync_school_student_image()
 
         return result
