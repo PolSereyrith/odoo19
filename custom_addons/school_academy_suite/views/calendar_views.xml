@@ -34,7 +34,7 @@
         <field name="inherit_id" ref="custom_calendar.view_custom_calendar_event_calendar"/>
         <field name="arch" type="xml">
             <xpath expr="//calendar" position="attributes">
-                <attribute name="date_stop">stop_date</attribute>
+                <attribute name="date_stop">calendar_stop_date</attribute>
             </xpath>
             <xpath expr="//calendar" position="inside">
                 <field name="schedule_subject_id"/>

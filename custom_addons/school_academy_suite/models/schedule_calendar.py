@@ -492,8 +492,13 @@ class SchoolScheduleCalendarEvent(models.Model):
             first_day = span['start']
             stop_exclusive = span['stop']
             if span['all_day']:
-                start_value = self._local_to_utc(first_day, 0, timezone)
-                stop_value = self._local_to_utc(stop_exclusive, 0, timezone)
+                # The calendar treats all-day datetime fields as dates, so
+                # keep their date components instead of converting local
+                # midnight to UTC (which can move it to the previous day).
+                start_value = datetime.combine(first_day, time.min)
+                stop_value = datetime.combine(
+                    stop_exclusive - timedelta(days=1), time.min
+                )
             else:
                 start_value = span['start_datetime']
                 stop_value = span['stop_datetime']

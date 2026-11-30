@@ -7,6 +7,12 @@ from odoo.exceptions import AccessError, UserError
 class CustomCalendarEvent(models.Model):
     _inherit = 'custom.calendar.event'
 
+    calendar_stop_date = fields.Datetime(
+        compute='_compute_calendar_stop_date',
+        inverse='_inverse_calendar_stop_date',
+        store=True,
+        index=True,
+    )
     schedule_calendar_event_id = fields.Many2one(
         'school.schedule.calendar.event', string='Timetable Occurrence',
         index=True, copy=False, readonly=True, ondelete='cascade',
@@ -70,6 +76,34 @@ class CustomCalendarEvent(models.Model):
         'school.exam', string='Examination', readonly=True, copy=False,
         ondelete='set null', index=True,
     )
+
+    @api.depends(
+        'stop_date', 'all_day', 'is_public_holiday',
+        'school_event_type', 'category',
+    )
+    def _compute_calendar_stop_date(self):
+        for event in self:
+            stop_date = fields.Datetime.to_datetime(event.stop_date)
+            is_holiday = (
+                event.is_public_holiday
+                or event.school_event_type == 'holiday'
+                or event.category == 'holiday'
+            )
+            if stop_date and event.all_day and is_holiday:
+                stop_date -= timedelta(days=1)
+            event.calendar_stop_date = stop_date
+
+    def _inverse_calendar_stop_date(self):
+        for event in self:
+            stop_date = fields.Datetime.to_datetime(event.calendar_stop_date)
+            is_holiday = (
+                event.is_public_holiday
+                or event.school_event_type == 'holiday'
+                or event.category == 'holiday'
+            )
+            if stop_date and event.all_day and is_holiday:
+                stop_date += timedelta(days=1)
+            event.stop_date = fields.Datetime.to_string(stop_date) if stop_date else False
 
     @api.model_create_multi
     def create(self, vals_list):
