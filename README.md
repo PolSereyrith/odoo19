@@ -31,6 +31,27 @@ To learn the software, we recommend the [Odoo eLearning](https://www.odoo.com/sl
 or [Scale-up, the business game](https://www.odoo.com/page/scale-up-business-game).
 Developers can start with [the developer tutorials](https://www.odoo.com/documentation/master/developer/howtos.html).
 
+## School management custom modules
+
+This repository includes custom Odoo add-ons in `custom_addons/` for school
+administration, academic workflows, and related integrations:
+
+| Module | Purpose |
+| --- | --- |
+| `school_system` | Core student, teacher, and classroom records, attendance, scoring, and school dashboards. |
+| `enroll_system` | Academic terms, majors, enrollment, schedules, student profiles, study holds, and certificates. |
+| `custom_calendar` | School calendar events and scheduled Cambodian public-holiday synchronization. |
+| `school_academy_suite` | Teacher profiles, assignments, exams, academic workspaces, schedule/calendar integration, and links to Odoo apps. |
+| `school_requests` | Student leave requests and school-supply requests, including approval workflows and Purchase integration. |
+| `business_overview_dashboard` | Native Odoo Spreadsheet Dashboard for product, invoicing, purchasing, and inventory information linked to the school supplies catalogue. |
+| `gonka_livechat` | Optional Gonka AI replies for website Live Chat visitors. |
+
+Add `custom_addons/` to Odoo's `addons_path`, update the Apps list, and install
+the modules from the Apps screen. Odoo will install each module's declared
+dependencies; the main school workflow builds on `school_system` and
+`enroll_system`, with the academy suite and school requests providing
+additional features.
+
 ## Security
 
 If you believe you have found a security issue, check our [Responsible Disclosure page](https://www.odoo.com/security-report)
