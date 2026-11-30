@@ -1,0 +1,888 @@
+/* Business Overview dashboard. Keep this file plain CSS: Odoo's asset
+   pipeline may feed stylesheets through Sass, so avoid min()/max()/clamp()
+   expressions that attempt to compare incompatible CSS units. */
+.o_business_overview_dashboard {
+    --bo-ink: #172033;
+    --bo-muted: #758196;
+    --bo-line: #e9edf3;
+    --bo-blue: #4778e8;
+    --bo-page: #f5f7fb;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 100%;
+    padding: 30px 32px 34px;
+    color: var(--bo-ink);
+    background: var(--bo-page);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    box-sizing: border-box;
+}
+
+.o_business_overview_dashboard *,
+.o_business_overview_dashboard *::before,
+.o_business_overview_dashboard *::after {
+    box-sizing: border-box;
+}
+
+/* A client action is mounted inside Odoo's fixed-height action manager.
+   Make only the manager containing this dashboard scroll; otherwise the
+   action manager clips content below the viewport. The :has() scope keeps
+   every other Odoo app and view unchanged. */
+.o_action_manager:has(.o_business_overview_dashboard) {
+    min-height: 0;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+}
+
+.o_action_manager:has(.o_business_overview_dashboard) .o_action {
+    min-height: 100%;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+.o_business_overview_dashboard {
+    min-height: 100%;
+}
+
+.o_business_overview_dashboard .o_bo_page_header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    max-width: 1600px;
+    margin: 0 auto 30px;
+}
+
+.o_business_overview_dashboard .o_bo_eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #71809a;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.35px;
+}
+
+.o_business_overview_dashboard .o_bo_status_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4f8be9;
+    box-shadow: 0 0 0 4px #e5edff;
+}
+
+.o_business_overview_dashboard h1 {
+    margin: 10px 0 5px;
+    color: #172033;
+    font-size: 32px;
+    line-height: 1.15;
+    letter-spacing: -0.9px;
+    font-weight: 750;
+}
+
+.o_business_overview_dashboard .o_bo_heading > p {
+    margin: 0;
+    color: #7a8799;
+    font-size: 14px;
+}
+
+.o_business_overview_dashboard .o_bo_context {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    color: #718096;
+    font-size: 12px;
+}
+
+.o_business_overview_dashboard .o_bo_context_item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.o_business_overview_dashboard .o_bo_context_item i {
+    color: #8c9bb0;
+}
+
+.o_business_overview_dashboard .o_bo_context_separator {
+    color: #c0c8d4;
+}
+
+.o_business_overview_dashboard .o_bo_header_actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 8px;
+}
+
+.o_business_overview_dashboard .o_bo_live_badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border: 1px solid #dcefe7;
+    border-radius: 24px;
+    background: #f4fbf7;
+    color: #43866d;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.o_business_overview_dashboard .o_bo_live_badge span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #42a57c;
+}
+
+.o_business_overview_dashboard .o_bo_refresh_btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border: 1px solid #dce3ef;
+    border-radius: 9px;
+    background: #fff;
+    color: #33445f;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 2px 5px rgba(23, 32, 51, 0.03);
+}
+
+.o_business_overview_dashboard .o_bo_refresh_btn:hover {
+    border-color: #c7d4ec;
+    background: #f9fbff;
+    color: #315fbd;
+}
+
+.o_business_overview_dashboard .o_bo_refresh_btn:disabled {
+    opacity: 0.65;
+}
+
+.o_business_overview_dashboard .o_bo_section_intro {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 1600px;
+    margin: 0 auto 14px;
+}
+
+.o_business_overview_dashboard .o_bo_section_intro h2 {
+    margin: 0 0 4px;
+    color: #202c41;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -0.3px;
+}
+
+.o_business_overview_dashboard .o_bo_section_intro p {
+    margin: 0;
+    color: #8792a3;
+    font-size: 12px;
+}
+
+.o_business_overview_dashboard .o_bo_currency_badge,
+.o_business_overview_dashboard .o_bo_inventory_pill,
+.o_business_overview_dashboard .o_bo_table_unit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid var(--bo-line);
+    border-radius: 6px;
+    background: #fff;
+    color: #7c889a;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.o_business_overview_dashboard .o_bo_primary_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    max-width: 1600px;
+    margin: 0 auto 14px;
+}
+
+.o_business_overview_dashboard .o_bo_primary_card {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    padding: 18px 19px 16px;
+    border: 1px solid var(--bo-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(28, 43, 70, 0.025);
+}
+
+.o_business_overview_dashboard .o_bo_card_top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.o_business_overview_dashboard .o_bo_icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.o_business_overview_dashboard .o_bo_icon_blue {
+    color: #4979df;
+    background: #edf3ff;
+}
+
+.o_business_overview_dashboard .o_bo_icon_violet {
+    color: #866bd4;
+    background: #f3efff;
+}
+
+.o_business_overview_dashboard .o_bo_icon_teal {
+    color: #29978b;
+    background: #e9f8f5;
+}
+
+.o_business_overview_dashboard .o_bo_icon_amber {
+    color: #c48b38;
+    background: #fff5e6;
+}
+
+.o_business_overview_dashboard .o_bo_card_label {
+    color: #68768c;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.o_business_overview_dashboard .o_bo_metric_value {
+    overflow: hidden;
+    margin: 15px 0 13px;
+    color: #1d2a40;
+    font-size: 26px;
+    line-height: 1.15;
+    font-weight: 760;
+    letter-spacing: -0.7px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.o_business_overview_dashboard .o_bo_card_foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.o_business_overview_dashboard .o_bo_card_hint {
+    overflow: hidden;
+    color: #9aa4b3;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.o_business_overview_dashboard .o_bo_accent_bar {
+    flex: 0 0 26px;
+    height: 3px;
+    border-radius: 5px;
+    background: #dbe6ff;
+}
+
+.o_business_overview_dashboard .o_bo_purchase_card .o_bo_accent_bar {
+    background: #e8e0ff;
+}
+
+.o_business_overview_dashboard .o_bo_units_card .o_bo_accent_bar {
+    background: #d7f0ea;
+}
+
+.o_business_overview_dashboard .o_bo_stock_card .o_bo_accent_bar {
+    background: #fbe7c9;
+}
+
+.o_business_overview_dashboard .o_bo_secondary_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    max-width: 1600px;
+    margin: 0 auto 28px;
+    border: 1px solid var(--bo-line);
+    border-radius: 11px;
+    background: #fff;
+    box-shadow: 0 2px 9px rgba(28, 43, 70, 0.016);
+}
+
+.o_business_overview_dashboard .o_bo_secondary_item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 14px 18px;
+}
+
+.o_business_overview_dashboard .o_bo_secondary_item + .o_bo_secondary_item {
+    border-left: 1px solid #edf0f5;
+}
+
+.o_business_overview_dashboard .o_bo_secondary_icon {
+    display: inline-flex;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: #8090a8;
+    background: #f3f6fa;
+    font-size: 13px;
+}
+
+.o_business_overview_dashboard .o_bo_secondary_item strong {
+    display: block;
+    color: #26344a;
+    font-size: 16px;
+    font-weight: 750;
+    line-height: 1.2;
+}
+
+.o_business_overview_dashboard .o_bo_secondary_item small {
+    display: block;
+    margin-top: 3px;
+    color: #8a95a5;
+    font-size: 10px;
+}
+
+.o_business_overview_dashboard .o_bo_charts_intro {
+    margin-bottom: 14px;
+}
+
+.o_business_overview_dashboard .o_bo_main_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(330px, 1fr);
+    gap: 14px;
+    max-width: 1600px;
+    margin: 0 auto 14px;
+}
+
+.o_business_overview_dashboard .o_bo_panel {
+    min-width: 0;
+    padding: 19px 21px;
+    border: 1px solid var(--bo-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(28, 43, 70, 0.025);
+}
+
+.o_business_overview_dashboard .o_bo_panel_header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.o_business_overview_dashboard .o_bo_panel_header h3 {
+    margin: 0 0 4px;
+    color: #253248;
+    font-size: 14px;
+    font-weight: 750;
+    letter-spacing: -0.2px;
+}
+
+.o_business_overview_dashboard .o_bo_panel_header p {
+    margin: 0;
+    color: #8994a5;
+    font-size: 11px;
+}
+
+.o_business_overview_dashboard .o_bo_legend {
+    display: flex;
+    gap: 13px;
+    padding-top: 3px;
+    color: #77859a;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.o_business_overview_dashboard .o_bo_legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.o_business_overview_dashboard .o_bo_legend i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+}
+
+.o_business_overview_dashboard .o_bo_legend_sales {
+    background: #5684ed;
+}
+
+.o_business_overview_dashboard .o_bo_legend_purchase {
+    background: #b5a4f2;
+}
+
+.o_business_overview_dashboard .o_bo_chart_area {
+    display: flex;
+    height: 190px;
+    margin-top: 17px;
+    padding: 0 0 0 3px;
+}
+
+.o_business_overview_dashboard .o_bo_y_labels {
+    display: flex;
+    flex: 0 0 28px;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0 0 21px;
+    color: #a2acba;
+    font-size: 9px;
+}
+
+.o_business_overview_dashboard .o_bo_bar_chart {
+    display: flex;
+    flex: 1;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 5px;
+    min-width: 0;
+    border-bottom: 1px solid #e9edf3;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 46px, #f0f3f7 47px, #f0f3f7 48px);
+}
+
+.o_business_overview_dashboard .o_bo_month_column {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.o_business_overview_dashboard .o_bo_bar_pair {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    height: 100%;
+    padding-bottom: 0;
+}
+
+.o_business_overview_dashboard .o_bo_chart_bar {
+    width: 13px;
+    max-width: 35%;
+    min-height: 2px;
+    border-radius: 4px 4px 1px 1px;
+    transition: height 0.25s ease;
+}
+
+.o_business_overview_dashboard .o_bo_bar_sales {
+    background: linear-gradient(180deg, #6b97f3, #4778df);
+}
+
+.o_business_overview_dashboard .o_bo_bar_purchase {
+    background: linear-gradient(180deg, #c7baf6, #a796e9);
+}
+
+.o_business_overview_dashboard .o_bo_month_label {
+    display: block;
+    padding-top: 7px;
+    color: #919cad;
+    font-size: 9px;
+}
+
+.o_business_overview_dashboard .o_bo_chart_caption {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 13px;
+    color: #9aa4b2;
+    font-size: 9px;
+}
+
+.o_business_overview_dashboard .o_bo_inventory_panel {
+    padding-bottom: 15px;
+}
+
+.o_business_overview_dashboard .o_bo_inventory_pill {
+    border: 0;
+    background: #eff8f4;
+    color: #4f9279;
+}
+
+.o_business_overview_dashboard .o_bo_stock_totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 19px 0 17px;
+}
+
+.o_business_overview_dashboard .o_bo_stock_totals > div {
+    min-width: 0;
+    padding: 11px 10px;
+    border: 1px solid #edf0f5;
+    border-radius: 8px;
+    background: #fbfcfe;
+}
+
+.o_business_overview_dashboard .o_bo_stock_dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    border-radius: 50%;
+    vertical-align: 1px;
+}
+
+.o_business_overview_dashboard .o_bo_dot_onhand {
+    background: #5c88e8;
+}
+
+.o_business_overview_dashboard .o_bo_dot_reserved {
+    background: #b5a4f2;
+}
+
+.o_business_overview_dashboard .o_bo_dot_available {
+    background: #50ad91;
+}
+
+.o_business_overview_dashboard .o_bo_stock_totals small {
+    color: #8a96a8;
+    font-size: 9px;
+}
+
+.o_business_overview_dashboard .o_bo_stock_totals strong {
+    display: block;
+    overflow: hidden;
+    margin-top: 7px;
+    color: #28354a;
+    font-size: 16px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+}
+
+.o_business_overview_dashboard .o_bo_stock_visual {
+    padding: 0 1px 16px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.o_business_overview_dashboard .o_bo_stock_visual_header {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: #718097;
+    font-size: 10px;
+}
+
+.o_business_overview_dashboard .o_bo_stock_visual_header strong {
+    color: #55647b;
+    font-size: 10px;
+}
+
+.o_business_overview_dashboard .o_bo_stock_track {
+    display: flex;
+    overflow: hidden;
+    height: 8px;
+    margin-top: 9px;
+    border-radius: 8px;
+    background: #eef2f7;
+}
+
+.o_business_overview_dashboard .o_bo_stock_reserved {
+    background: #b6a7eb;
+}
+
+.o_business_overview_dashboard .o_bo_stock_available {
+    background: #54ae92;
+}
+
+.o_business_overview_dashboard .o_bo_stock_list_title {
+    margin: 14px 0 6px;
+    color: #66758b;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.o_business_overview_dashboard .o_bo_stock_row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 0;
+    border-bottom: 1px solid #f1f3f7;
+}
+
+.o_business_overview_dashboard .o_bo_stock_product_name {
+    overflow: hidden;
+    color: #57667b;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.o_business_overview_dashboard .o_bo_stock_row strong {
+    color: #35445b;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.o_business_overview_dashboard .o_bo_stock_row small {
+    color: #a0a9b6;
+    font-size: 9px;
+}
+
+.o_business_overview_dashboard .o_bo_products_panel {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding-bottom: 11px;
+}
+
+.o_business_overview_dashboard .o_bo_products_panel .o_bo_panel_header {
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.o_business_overview_dashboard .o_bo_product_table_head,
+.o_business_overview_dashboard .o_bo_product_row {
+    display: grid;
+    grid-template-columns: minmax(190px, 1.2fr) minmax(130px, 1fr) minmax(85px, 0.45fr) minmax(130px, 0.7fr);
+    align-items: center;
+    gap: 20px;
+}
+
+.o_business_overview_dashboard .o_bo_product_table_head {
+    padding: 10px;
+    border-radius: 7px;
+    background: #f7f9fc;
+    color: #98a3b2;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+}
+
+.o_business_overview_dashboard .o_bo_product_row {
+    min-height: 48px;
+    padding: 7px 10px;
+    border-bottom: 1px solid #f0f2f6;
+}
+
+.o_business_overview_dashboard .o_bo_product_name {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 10px;
+}
+
+.o_business_overview_dashboard .o_bo_product_rank {
+    display: inline-flex;
+    flex: 0 0 22px;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: #f1f5fb;
+    color: #7184a2;
+    font-size: 9px;
+    font-weight: 750;
+}
+
+.o_business_overview_dashboard .o_bo_product_name strong {
+    overflow: hidden;
+    color: #46556b;
+    font-size: 11px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.o_business_overview_dashboard .o_bo_product_track {
+    overflow: hidden;
+    height: 6px;
+    border-radius: 5px;
+    background: #f0f3f8;
+}
+
+.o_business_overview_dashboard .o_bo_product_track span {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #80a5f2, #4c7ee4);
+}
+
+.o_business_overview_dashboard .o_bo_product_units {
+    color: #738197;
+    font-size: 10px;
+}
+
+.o_business_overview_dashboard .o_bo_product_revenue {
+    color: #26364e;
+    font-size: 11px;
+    font-weight: 750;
+    text-align: right;
+}
+
+.o_business_overview_dashboard .o_bo_footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 22px;
+    max-width: 1600px;
+    margin: 15px auto 0;
+    color: #96a0af;
+    font-size: 9px;
+}
+
+.o_business_overview_dashboard .o_bo_footer span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.o_business_overview_dashboard .o_bo_footer i {
+    color: #a2adbc;
+}
+
+.o_business_overview_dashboard .o_bo_loading,
+.o_business_overview_dashboard .o_bo_error {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 1600px;
+    margin: 20px auto;
+    padding: 24px;
+    border: 1px solid var(--bo-line);
+    border-radius: 12px;
+    background: #fff;
+    color: #718096;
+}
+
+.o_business_overview_dashboard .o_bo_error {
+    align-items: flex-start;
+    color: #a34f50;
+}
+
+.o_business_overview_dashboard .o_bo_error p {
+    margin: 3px 0 0;
+    color: #8290a3;
+    font-size: 12px;
+}
+
+.o_business_overview_dashboard .o_bo_stale_data_warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 auto 18px;
+    padding: 12px 15px;
+    border: 1px solid #f4d59a;
+    border-radius: 10px;
+    background: #fff8e8;
+    color: #805b16;
+    font-size: 13px;
+}
+
+.o_business_overview_dashboard .o_bo_stale_data_warning p {
+    margin: 3px 0 0;
+    color: #8b6c31;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.o_business_overview_dashboard .o_bo_empty_hint {
+    padding: 18px 0;
+    color: #a0a9b6;
+    font-size: 11px;
+}
+
+.o_business_overview_dashboard .o_bo_products_empty {
+    padding: 22px 10px;
+}
+
+@media (max-width: 1150px) {
+    .o_business_overview_dashboard .o_bo_primary_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .o_business_overview_dashboard .o_bo_main_grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 760px) {
+    .o_business_overview_dashboard {
+        padding: 20px 14px 25px;
+    }
+    .o_business_overview_dashboard .o_bo_page_header {
+        flex-direction: column;
+        margin-bottom: 24px;
+    }
+    .o_business_overview_dashboard .o_bo_header_actions {
+        padding-top: 0;
+    }
+    .o_business_overview_dashboard h1 {
+        font-size: 27px;
+    }
+    .o_business_overview_dashboard .o_bo_secondary_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .o_business_overview_dashboard .o_bo_secondary_item:nth-child(3) {
+        border-top: 1px solid #edf0f5;
+        border-left: 0;
+    }
+    .o_business_overview_dashboard .o_bo_secondary_item:nth-child(4) {
+        border-top: 1px solid #edf0f5;
+    }
+    .o_business_overview_dashboard .o_bo_product_table_head,
+    .o_business_overview_dashboard .o_bo_product_row {
+        grid-template-columns: minmax(130px, 1.2fr) minmax(80px, 0.8fr) minmax(90px, 0.7fr);
+        gap: 10px;
+    }
+    .o_business_overview_dashboard .o_bo_product_table_head span:nth-child(3),
+    .o_business_overview_dashboard .o_bo_product_units {
+        display: none;
+    }
+    .o_business_overview_dashboard .o_bo_stock_totals {
+        gap: 6px;
+    }
+    .o_business_overview_dashboard .o_bo_stock_totals > div {
+        padding: 9px 7px;
+    }
+    .o_business_overview_dashboard .o_bo_chart_caption {
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+
+@media (max-width: 480px) {
+    .o_business_overview_dashboard .o_bo_primary_grid {
+        grid-template-columns: 1fr;
+    }
+    .o_business_overview_dashboard .o_bo_context {
+        flex-wrap: wrap;
+    }
+    .o_business_overview_dashboard .o_bo_legend {
+        gap: 8px;
+    }
+    .o_business_overview_dashboard .o_bo_panel {
+        padding: 15px 13px;
+    }
+    .o_business_overview_dashboard .o_bo_month_label {
+        font-size: 8px;
+    }
+    .o_business_overview_dashboard .o_bo_product_table_head,
+    .o_business_overview_dashboard .o_bo_product_row {
+        grid-template-columns: minmax(110px, 1.2fr) minmax(80px, 0.8fr);
+    }
+    .o_business_overview_dashboard .o_bo_product_table_head span:nth-child(2),
+    .o_business_overview_dashboard .o_bo_product_progress {
+        display: none;
+    }
+}

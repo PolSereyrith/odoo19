@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_business_overview_owl" model="ir.actions.client">
+        <field name="name">Business Overview</field>
+        <field name="tag">business_overview_dashboard.owl_action</field>
+        <field name="path">business-overview</field>
+        <field name="target">main</field>
+    </record>
+
+    <!-- Redirect the Dashboards app landing page and its standard Dashboards
+         submenu to this OWL action. Odoo 19 defines both entries separately. -->
+    <record id="spreadsheet_dashboard.spreadsheet_dashboard_menu_root" model="ir.ui.menu">
+        <field name="action" ref="action_business_overview_owl"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+    </record>
+
+    <record id="spreadsheet_dashboard.spreadsheet_dashboard_menu_dashboard" model="ir.ui.menu">
+        <field name="name">Business Overview</field>
+        <field name="action" ref="action_business_overview_owl"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+    </record>
+</odoo>

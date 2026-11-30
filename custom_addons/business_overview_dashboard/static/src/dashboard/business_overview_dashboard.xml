@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="business_overview_dashboard.BusinessOverviewDashboard">
+        <div class="o_business_overview_dashboard">
+            <div class="o_bo_page_header">
+                <div class="o_bo_heading">
+                    <div class="o_bo_eyebrow"><span class="o_bo_status_dot"/> BUSINESS INTELLIGENCE</div>
+                    <h1>Business Overview</h1>
+                    <p>Sales, purchasing and inventory performance in one place.</p>
+                    <div class="o_bo_context" t-if="state.data">
+                        <span class="o_bo_context_item"><i class="fa fa-building-o"/> <t t-esc="state.data.company"/></span>
+                        <span class="o_bo_context_separator">?</span>
+                        <span class="o_bo_context_item"><i class="fa fa-calendar-o"/> <t t-esc="state.data.periodLabel"/></span>
+                    </div>
+                    <div class="o_bo_context" t-else="">Loading company information?</div>
+                </div>
+                <div class="o_bo_header_actions">
+                    <div class="o_bo_live_badge"><span/> Live data</div>
+                    <button class="btn o_bo_refresh_btn" t-on-click="refresh" t-att-disabled="state.loading">
+                        <i t-att-class="state.loading ? 'fa fa-spinner fa-spin' : 'fa fa-refresh'"/>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </div>
+
+            <t t-if="state.loading and !state.data">
+                <div class="o_bo_loading"><span class="fa fa-spinner fa-spin"/> Loading business data?</div>
+            </t>
+            <t t-elif="state.error and !state.data">
+                <div class="o_bo_error"><i class="fa fa-exclamation-circle"/><div><strong>Dashboard unavailable</strong><p><t t-esc="state.error"/></p></div></div>
+            </t>
+            <t t-else="">
+                <div t-if="state.error and state.data" class="o_bo_stale_data_warning" role="alert">
+                    <i class="fa fa-exclamation-triangle"/>
+                    <div>
+                        <strong>Showing the last successfully loaded data</strong>
+                        <p><t t-esc="state.error"/></p>
+                    </div>
+                </div>
+                <div class="o_bo_section_intro">
+                    <div><h2>Performance snapshot</h2><p>Key indicators for your linked catalogue products</p></div>
+                    <span class="o_bo_currency_badge"><i class="fa fa-money"/> <t t-esc="state.data.currencyName"/></span>
+                </div>
+
+                <div class="o_bo_primary_grid">
+                    <div class="o_bo_primary_card o_bo_sales_card">
+                        <div class="o_bo_card_top"><span class="o_bo_icon o_bo_icon_blue"><i class="fa fa-line-chart"/></span><span class="o_bo_card_label">Net product sales</span></div>
+                        <div class="o_bo_metric_value"><t t-esc="formatCurrency(metrics.salesRevenue)"/></div>
+                        <div class="o_bo_card_foot"><span class="o_bo_card_hint">Excluding tax ? net of credit notes</span><span class="o_bo_accent_bar"/></div>
+                    </div>
+                    <div class="o_bo_primary_card o_bo_purchase_card">
+                        <div class="o_bo_card_top"><span class="o_bo_icon o_bo_icon_violet"><i class="fa fa-shopping-bag"/></span><span class="o_bo_card_label">Vendor bill spend</span></div>
+                        <div class="o_bo_metric_value"><t t-esc="formatCurrency(metrics.purchaseSpend)"/></div>
+                        <div class="o_bo_card_foot"><span class="o_bo_card_hint">Posted vendor bills ? net of credits</span><span class="o_bo_accent_bar"/></div>
+                    </div>
+                    <div class="o_bo_primary_card o_bo_units_card">
+                        <div class="o_bo_card_top"><span class="o_bo_icon o_bo_icon_teal"><i class="fa fa-cubes"/></span><span class="o_bo_card_label">Net units sold</span></div>
+                        <div class="o_bo_metric_value"><t t-esc="formatNumber(metrics.unitsSold, 2)"/></div>
+                        <div class="o_bo_card_foot"><span class="o_bo_card_hint">Invoiced quantity less returns</span><span class="o_bo_accent_bar"/></div>
+                    </div>
+                    <div class="o_bo_primary_card o_bo_stock_card">
+                        <div class="o_bo_card_top"><span class="o_bo_icon o_bo_icon_amber"><i class="fa fa-archive"/></span><span class="o_bo_card_label">Available stock</span></div>
+                        <div class="o_bo_metric_value"><t t-esc="formatNumber(metrics.available, 2)"/></div>
+                        <div class="o_bo_card_foot"><span class="o_bo_card_hint">On hand less reserved</span><span class="o_bo_accent_bar"/></div>
+                    </div>
+                </div>
+
+                <div class="o_bo_secondary_grid">
+                    <div class="o_bo_secondary_item"><span class="o_bo_secondary_icon"><i class="fa fa-file-text-o"/></span><div><strong><t t-esc="formatNumber(metrics.invoiceCount)"/></strong><small>Customer invoices</small></div></div>
+                    <div class="o_bo_secondary_item"><span class="o_bo_secondary_icon"><i class="fa fa-file-pdf-o"/></span><div><strong><t t-esc="formatNumber(metrics.vendorBillCount)"/></strong><small>Vendor bills</small></div></div>
+                    <div class="o_bo_secondary_item"><span class="o_bo_secondary_icon"><i class="fa fa-truck"/></span><div><strong><t t-esc="formatNumber(metrics.purchaseOrderCount)"/></strong><small>Purchase orders</small></div></div>
+                    <div class="o_bo_secondary_item"><span class="o_bo_secondary_icon"><i class="fa fa-book"/></span><div><strong><t t-esc="formatNumber(metrics.linkedProductCount)"/></strong><small>Linked catalogue items</small></div></div>
+                </div>
+
+                <div class="o_bo_section_intro o_bo_charts_intro">
+                    <div><h2>Sales &amp; operations</h2><p>Understand how sales and stock are moving over time</p></div>
+                </div>
+                <div class="o_bo_main_grid">
+                    <section class="o_bo_panel o_bo_trend_panel">
+                        <div class="o_bo_panel_header"><div><h3>Sales vs purchasing</h3><p>Monthly totals for the last 12 months</p></div><div class="o_bo_legend"><span><i class="o_bo_legend_sales"/> Sales</span><span><i class="o_bo_legend_purchase"/> Purchases</span></div></div>
+                        <div class="o_bo_chart_area">
+                            <div class="o_bo_y_labels"><span>High</span><span>Mid</span><span>Low</span><span>0</span></div>
+                            <div class="o_bo_bar_chart">
+                                <t t-foreach="monthlyBars" t-as="month" t-key="month.label + month.year">
+                                    <div class="o_bo_month_column">
+                                        <div class="o_bo_bar_pair">
+                                            <div class="o_bo_chart_bar o_bo_bar_sales" t-att-style="'height:' + month.salesHeight + 'px'" t-att-title="'Sales: ' + formatCurrency(month.sales)"/>
+                                            <div class="o_bo_chart_bar o_bo_bar_purchase" t-att-style="'height:' + month.purchaseHeight + 'px'" t-att-title="'Purchases: ' + formatCurrency(month.purchases)"/>
+                                        </div>
+                                        <span class="o_bo_month_label"><t t-esc="month.label"/></span>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="o_bo_chart_caption"><span>Amounts shown in <t t-esc="state.data.currencyName"/>.</span><span>Updated <t t-esc="state.data.lastRefreshed"/></span></div>
+                    </section>
+
+                    <section class="o_bo_panel o_bo_inventory_panel">
+                        <div class="o_bo_panel_header"><div><h3>Inventory position</h3><p>Linked products across internal locations</p></div><span class="o_bo_inventory_pill">Live stock</span></div>
+                        <div class="o_bo_stock_totals">
+                            <div><span class="o_bo_stock_dot o_bo_dot_onhand"/><small>On hand</small><strong><t t-esc="formatNumber(metrics.onHand, 2)"/></strong></div>
+                            <div><span class="o_bo_stock_dot o_bo_dot_reserved"/><small>Reserved</small><strong><t t-esc="formatNumber(metrics.reserved, 2)"/></strong></div>
+                            <div><span class="o_bo_stock_dot o_bo_dot_available"/><small>Available</small><strong><t t-esc="formatNumber(metrics.available, 2)"/></strong></div>
+                        </div>
+                        <div class="o_bo_stock_visual">
+                            <div class="o_bo_stock_visual_header"><span>Stock allocation</span><strong><t t-esc="formatNumber(metrics.onHand ? (metrics.reserved / metrics.onHand) * 100 : 0, 1)"/>% reserved</strong></div>
+                            <div class="o_bo_stock_track"><div class="o_bo_stock_reserved" t-att-style="'width:' + reservedPercent + '%' "/><div class="o_bo_stock_available" t-att-style="'width:' + availablePercent + '%' "/></div>
+                        </div>
+                        <div class="o_bo_stock_list_title">Highest stock quantities</div>
+                        <div class="o_bo_stock_list">
+                            <t t-if="stockProducts.length">
+                                <t t-foreach="stockProducts.slice(0, 4)" t-as="product" t-key="product.name">
+                                    <div class="o_bo_stock_row"><span class="o_bo_stock_product_name" t-att-title="product.name"><t t-esc="product.name"/></span><strong><t t-esc="formatNumber(product.available, 2)"/></strong><small>available</small></div>
+                                </t>
+                            </t>
+                            <t t-else=""><div class="o_bo_empty_hint">No stock quantities found for linked products.</div></t>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="o_bo_panel o_bo_products_panel">
+                    <div class="o_bo_panel_header"><div><h3>Top products by sales</h3><p>Best performing linked products based on posted customer invoices</p></div><span class="o_bo_table_unit">Net sales ? <t t-esc="state.data.currencyName"/></span></div>
+                    <t t-if="products.length">
+                        <div class="o_bo_product_table">
+                            <div class="o_bo_product_table_head"><span>PRODUCT</span><span>SALES CONTRIBUTION</span><span>NET UNITS</span><span>NET SALES</span></div>
+                            <t t-foreach="products" t-as="product" t-key="product.name">
+                                <div class="o_bo_product_row">
+                                    <div class="o_bo_product_name"><span class="o_bo_product_rank"><t t-esc="product_index + 1"/></span><strong t-att-title="product.name"><t t-esc="product.name"/></strong></div>
+                                    <div class="o_bo_product_progress"><div class="o_bo_product_track"><span t-att-style="'width:' + product.width + '%'"/></div></div>
+                                    <div class="o_bo_product_units"><t t-esc="formatNumber(product.units, 2)"/></div>
+                                    <div class="o_bo_product_revenue"><t t-esc="formatCurrency(product.revenue)"/></div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-else=""><div class="o_bo_empty_hint o_bo_products_empty">No posted sales were found for linked products.</div></t>
+                </section>
+
+                <div class="o_bo_footer"><span><i class="fa fa-info-circle"/> Sales and purchasing values use posted accounting product lines, exclude tax, and are net of credit notes.</span><span><i class="fa fa-database"/> Inventory = internal-location on-hand stock less reserved quantities.</span></div>
+            </t>
+        </div>
+    </t>
+</templates>
