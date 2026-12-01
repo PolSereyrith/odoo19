@@ -37,6 +37,8 @@
                 <attribute name="date_stop">calendar_stop_date</attribute>
             </xpath>
             <xpath expr="//calendar" position="inside">
+                <!-- Odoo 19's calendar controller needs the date_stop field in the view field metadata. -->
+                <field name="calendar_stop_date" invisible="1"/>
                 <field name="schedule_subject_id"/>
                 <field name="schedule_teacher_id" filters="1"/>
                 <field name="schedule_classroom_id" filters="1"/>

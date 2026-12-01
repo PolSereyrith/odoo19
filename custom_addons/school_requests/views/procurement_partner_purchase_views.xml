@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Keep school-specific supplier qualification alongside native contact data. -->
+    <record id="view_partner_form_school_procurement" model="ir.ui.view">
+        <field name="name">res.partner.form.school.procurement</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="School Procurement" name="school_procurement_supplier">
+                    <field name="school_supplier_code"/>
+                    <field name="school_supplier_category"/>
+                    <field name="school_supplier_review_date"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Expose the school approval audit trail on native RFQs and purchase orders. -->
+    <record id="view_purchase_order_form_school_approval" model="ir.ui.view">
+        <field name="name">purchase.order.form.school.approval</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[@name='button_box']" position="after">
+                <group string="School Procurement Approval"
+                       invisible="not school_supply_request_id">
+                    <field name="school_supply_request_id" readonly="1"/>
+                    <field name="school_approval_reference" readonly="1"/>
+                    <field name="school_approved_by" readonly="1"/>
+                    <field name="school_approved_at" readonly="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

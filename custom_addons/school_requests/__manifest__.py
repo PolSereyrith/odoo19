@@ -1,6 +1,6 @@
 {
     'name': 'School Requests',
-    'version': '19.0.1.0.5',
+    'version': '19.0.1.0.6',
     'category': 'Education',
     'summary': 'Student leave permissions and school supply purchasing requests',
     'description': """
@@ -22,8 +22,12 @@ Uses the existing School System Student, Teacher and Administrator roles.
         'security/ir.model.access.csv',
         'security/record_rules.xml',
         'data/sequences.xml',
+        'data/supply_request_mail_template.xml',
+        'report/supply_request_report.xml',
         'views/leave_request_views.xml',
         'views/supply_request_views.xml',
+        'views/procurement_report_views.xml',
+        'views/procurement_partner_purchase_views.xml',
         'views/menus.xml',
     ],
     'installable': True,

@@ -8,6 +8,7 @@ class SchoolSupplyRequest(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'request_date desc, id desc'
     _rec_name = 'name'
+    _approval_audit_fields = {'approved_at', 'approved_by'}
 
     name = fields.Char(
         string='Request Reference', required=True, readonly=True,
@@ -114,6 +115,49 @@ class SchoolSupplyRequest(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        vals = dict(vals)
+        transitioning = self.filtered(
+            lambda request: request.state != vals.get('state')
+        ) if 'state' in vals else self.browse()
+        if transitioning and not self.env.su:
+            raise AccessError(_('Use the request workflow buttons to change its status.'))
+        if self._approval_audit_fields.intersection(vals) and not self.env.su and not transitioning:
+            raise AccessError(_('Approval audit fields are system-managed.'))
+
+        approving = transitioning.filtered(
+            lambda request: vals.get('state') == 'approved'
+        )
+        if approving:
+            for request in approving:
+                if not request.line_ids:
+                    raise UserError(_('A request must contain at least one supply item.'))
+                if not (request.student_id.user_id.email or request.student_id.email):
+                    raise UserError(
+                        _('Add an email address to the student or their user account before approving this request.')
+                    )
+            if not self.env.su:
+                vals['approved_by'] = self.env.user.id
+                vals['approved_at'] = fields.Datetime.now()
+            else:
+                vals.setdefault('approved_by', self.env.user.id)
+                vals.setdefault('approved_at', fields.Datetime.now())
+            vals['rejection_reason'] = False
+
+        if transitioning:
+            result = super().write(vals)
+            if approving:
+                template = self.env.ref(
+                    'school_requests.mail_template_school_supply_request_approved'
+                )
+                for request in approving:
+                    recipient = request.student_id.user_id.email or request.student_id.email
+                    template.send_mail(
+                        request.id,
+                        force_send=False,
+                        email_values={'email_to': recipient},
+                    )
+            return result
+
         if self._is_school_admin():
             return super().write(vals)
         user = self.env.user
@@ -173,8 +217,6 @@ class SchoolSupplyRequest(models.Model):
         for request in self:
             if request.state != 'submitted':
                 raise UserError(_('Only pending supplies requests can be approved.'))
-            if not request.line_ids:
-                raise UserError(_('A request must contain at least one supply item.'))
             request.sudo().write({
                 'state': 'approved',
                 'approved_at': fields.Datetime.now(),
@@ -345,7 +387,139 @@ class SchoolSupplyRequestLine(models.Model):
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
+    _school_approval_fields = {
+        'school_approval_reference',
+        'school_approved_by',
+        'school_approved_at',
+    }
+
     school_supply_request_id = fields.Many2one(
         'school.supply.request', string='School Supplies Request',
         readonly=True, copy=False, index=True, ondelete='set null',
     )
+    school_approval_reference = fields.Char(
+        string='School Approval Reference', readonly=True, copy=False,
+    )
+    school_approved_by = fields.Many2one(
+        'res.users', string='School Approved By', readonly=True, copy=False,
+    )
+    school_approved_at = fields.Datetime(
+        string='School Approved On', readonly=True, copy=False,
+    )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su and any(
+            self._school_approval_fields.intersection(vals)
+            for vals in vals_list
+        ):
+            raise AccessError(_('School approval audit fields are system-managed.'))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if self._school_approval_fields.intersection(vals) and not self.env.su:
+            raise AccessError(_('School approval audit fields are system-managed.'))
+        return super().write(vals)
+
+    def button_approve(self, force=False):
+        result = super().button_approve(force=force)
+        approved_orders = self.filtered(
+            lambda order: order.state == 'purchase' and order.school_supply_request_id
+        )
+        for order in approved_orders:
+            order.sudo().write({
+                'school_approval_reference': order.school_supply_request_id.name,
+                'school_approved_by': self.env.user.id,
+                'school_approved_at': fields.Datetime.now(),
+            })
+        return result
+
+
+class SchoolProcurementPartner(models.Model):
+    """Business profile fields used to qualify and review school suppliers."""
+
+    _inherit = 'res.partner'
+
+    school_supplier_code = fields.Char(
+        string='School Supplier Code', copy=False, index=True,
+    )
+    school_supplier_category = fields.Selection(
+        [
+            ('stationery', 'Stationery'),
+            ('technology', 'Technology'),
+            ('facilities', 'Facilities'),
+            ('other', 'Other'),
+        ],
+        string='School Supplier Category',
+    )
+    school_supplier_review_date = fields.Date(
+        string='Last School Supplier Review',
+    )
+
+
+class SchoolSupplyRequestReport(models.Model):
+    """Read-only SQL reporting rows for submitted supply request lines."""
+
+    _name = 'school.supply.request.report'
+    _description = 'School Supply Request Analysis'
+    _auto = False
+    _rec_name = 'request_id'
+    _order = 'request_date desc, id desc'
+
+    request_id = fields.Many2one(
+        'school.supply.request', string='Request', readonly=True,
+    )
+    request_date = fields.Date(string='Request Date', readonly=True)
+    needed_date = fields.Date(string='Needed By', readonly=True)
+    student_id = fields.Many2one('school.student', string='Student', readonly=True)
+    classroom_id = fields.Many2one('school.classroom', string='Class', readonly=True)
+    product_id = fields.Many2one('product.product', string='Product', readonly=True)
+    uom_id = fields.Many2one('uom.uom', string='Unit', readonly=True)
+    quantity = fields.Float(string='Requested Quantity', readonly=True, aggregator='sum')
+    state = fields.Selection(
+        selection=[
+            ('draft', 'Draft'),
+            ('submitted', 'Pending Approval'),
+            ('approved', 'Approved'),
+            ('rejected', 'Rejected'),
+            ('rfq_created', 'RFQ Created'),
+            ('cancelled', 'Cancelled'),
+        ],
+        string='Request Status',
+        readonly=True,
+    )
+    company_id = fields.Many2one('res.company', string='Company', readonly=True)
+
+    def init(self):
+        self.env.cr.execute("""
+            CREATE OR REPLACE VIEW school_supply_request_report AS (
+                SELECT
+                    line.id AS id,
+                    request.id AS request_id,
+                    request.request_date AS request_date,
+                    request.needed_date AS needed_date,
+                    request.student_id AS student_id,
+                    request.classroom_id AS classroom_id,
+                    line.product_id AS product_id,
+                    template.uom_id AS uom_id,
+                    line.quantity AS quantity,
+                    request.state AS state,
+                    request.company_id AS company_id
+                FROM school_supply_request_line AS line
+                JOIN school_supply_request AS request
+                    ON request.id = line.request_id
+                JOIN product_product AS product
+                    ON product.id = line.product_id
+                JOIN product_template AS template
+                    ON template.id = product.product_tmpl_id
+            )
+        """)
+
+    def action_export_xlsx(self):
+        self.check_access('read')
+        ids = ','.join(str(record_id) for record_id in self.ids)
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/school_requests/report/xlsx?ids={ids}',
+            'target': 'self',
+        }

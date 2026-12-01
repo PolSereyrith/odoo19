@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Student, teacher, and administrator screens for the leave-approval workflow. -->
     <record id="view_school_leave_request_search" model="ir.ui.view">
         <field name="name">school.leave.request.search</field>
         <field name="model">school.leave.request</field>

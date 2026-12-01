@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Student and administrator views for creating, reviewing, and purchasing supplies. -->
     <record id="view_school_supply_request_search" model="ir.ui.view">
         <field name="name">school.supply.request.search</field>
         <field name="model">school.supply.request</field>
@@ -42,6 +43,41 @@
         </field>
     </record>
 
+    <!-- A read-friendly kanban gives students and administrators a compact workflow board. -->
+    <record id="view_school_supply_request_kanban" model="ir.ui.view">
+        <field name="name">school.supply.request.kanban</field>
+        <field name="model">school.supply.request</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false"
+                    create="1" edit="false" delete="false">
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="request_date"/>
+                <field name="needed_date"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex flex-column gap-2">
+                            <strong><field name="name"/></strong>
+                            <div><field name="student_id"/></div>
+                            <div class="text-muted">
+                                Requested <field name="request_date"/>
+                            </div>
+                            <div t-if="record.needed_date.value">
+                                Needed by <field name="needed_date"/>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="badge text-bg-info">
+                                    <field name="state"/>
+                                </span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
     <record id="view_school_supply_request_form" model="ir.ui.view">
         <field name="name">school.supply.request.form</field>
         <field name="model">school.supply.request</field>
@@ -66,7 +102,7 @@
                     <button name="action_cancel" type="object" string="Cancel Request"
                             class="btn-secondary" groups="school_system.group_school_student,school_system.group_school_admin,base.group_system"
                             invisible="state not in ['draft', 'submitted']"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected,rfq_created"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected,rfq_created" readonly="1"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -127,14 +163,14 @@
     <record id="action_school_student_supply_requests" model="ir.actions.act_window">
         <field name="name">Supplies Request</field>
         <field name="res_model">school.supply.request</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_school_supply_request_search"/>
         <field name="domain">[('student_id.user_id', '=', uid)]</field>
     </record>
     <record id="action_school_admin_supply_requests" model="ir.actions.act_window">
         <field name="name">Supplies Requests</field>
         <field name="res_model">school.supply.request</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_school_supply_request_search"/>
         <field name="context">{'search_default_pending': 1, 'create': False}</field>
     </record>

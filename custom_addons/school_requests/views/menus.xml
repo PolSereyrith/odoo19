@@ -36,4 +36,10 @@
               action="action_school_admin_supply_requests"
               groups="base.group_system,school_system.group_school_admin"
               sequence="80"/>
+    <menuitem id="menu_school_admin_supply_analysis"
+              name="Supplies Request Analysis"
+              parent="school_academy_suite.menu_school_admin_tools"
+              action="action_school_supply_request_analysis"
+              groups="base.group_system,school_system.group_school_admin"
+              sequence="81"/>
 </odoo>

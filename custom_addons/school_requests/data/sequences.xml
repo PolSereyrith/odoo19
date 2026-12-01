@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="1">
+    <!-- Stable yearly references for student leave and supply request records. -->
     <record id="sequence_school_leave_request" model="ir.sequence">
         <field name="name">School Leave Permission</field>
         <field name="code">school.leave.request</field>

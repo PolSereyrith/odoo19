@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Queue a clear approval message for the student linked to the request. -->
+    <record id="mail_template_school_supply_request_approved" model="mail.template">
+        <field name="name">School Supplies Request: Approved</field>
+        <field name="model_id" ref="model_school_supply_request"/>
+        <field name="subject">Supplies request {{ object.name }} approved</field>
+        <field name="email_from">{{ user.email_formatted or user.company_id.email_formatted }}</field>
+        <field name="body_html" type="html">
+            <div>
+                <p>Hello <t t-out="object.student_id.name or 'Student'"/>,</p>
+                <p>Your supplies request <strong t-out="object.name"/> has been approved.</p>
+                <p>The school will prepare a purchase request for the items below.</p>
+                <ul>
+                    <li t-foreach="object.line_ids" t-as="line">
+                        <t t-out="line.product_id.display_name"/> —
+                        <t t-out="line.quantity"/> <t t-out="line.uom_id.name"/>
+                    </li>
+                </ul>
+                <p t-if="object.needed_date">Needed by: <t t-out="object.needed_date"/>.</p>
+                <p>Regards,<br/>School Administration</p>
+            </div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>

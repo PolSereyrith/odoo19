@@ -26,6 +26,20 @@
         <field name="domain_force">[('request_id.student_id.user_id', '=', user.id)]</field>
     </record>
 
+    <!-- Keep analytics within companies available to the current administrator. -->
+    <record id="rule_school_supply_request_report_admin_company" model="ir.rule">
+        <field name="name">School administrators: supply analysis by allowed company</field>
+        <field name="model_id" ref="model_school_supply_request_report"/>
+        <field name="groups" eval="[(4, ref('school_system.group_school_admin'))]"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_school_supply_request_report_system_company" model="ir.rule">
+        <field name="name">System administrators: supply analysis by allowed company</field>
+        <field name="model_id" ref="model_school_supply_request_report"/>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
     <!-- Student product lookup is deliberately read-only and limited to active
          products configured as purchasable. -->
     <record id="rule_school_supply_product_variant_student" model="ir.rule">
